@@ -4,6 +4,7 @@ import '../i18n/l10n.dart';
 import '../logic/dice.dart';
 import '../logic/rules.dart';
 import '../models/character.dart';
+import '../models/spell.dart';
 import '../state/app_state.dart';
 import 'die_widget.dart';
 import 'spell_card.dart';
@@ -106,21 +107,10 @@ class _DiceTabState extends State<DiceTab> {
         SectionTitle(L.t('spells_roll')),
         _chips([(L.t('spell_attack'), spellAttackBonus(c))]),
         for (final e in c.spells)
-          if (e.spell != null && e.spell!.damage.isNotEmpty && e.prepared)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(e.spell!.name),
-              subtitle: Text('${spellLevelLabel(e.spell!)} · ${e.spell!.damage}'),
-              trailing: OutlinedButton.icon(
-                icon: const Icon(Icons.bolt),
-                label: Text(L.t('damage')),
-                onPressed: () => showRoll(
-                  context,
-                  st.doRoll(e.spell!.damage, label: '${e.spell!.name} (${L.t('damage')})'),
-                ),
-              ),
-            ),
+          if (e.spell != null &&
+              e.prepared &&
+              (e.spell!.damage.isNotEmpty || isAttackSpell(e.spell!)))
+            _SpellRollCard(spell: e.spell!, mode: _mode),
 
         SectionTitle(L.t('free_dice')),
         Row(
@@ -247,6 +237,84 @@ class _WeaponRow extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tiradas de un hechizo preparado, escaladas al nivel del personaje.
+/// Eldritch Blast y similares: una fila de ataque y daño por cada rayo.
+class _SpellRollCard extends StatelessWidget {
+  const _SpellRollCard({required this.spell, required this.mode});
+  final Spell spell;
+  final RollMode mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    final c = st.character;
+    final s = spell;
+    final beams = beamCount(c, s);
+    final dmg = scaledDamage(c, s);
+    final attack = isAttackSpell(s);
+    final bonus = spellAttackBonus(c);
+    final scaled = s.level == 0 && (beams > 1 || dmg != s.damage);
+
+    Widget buttons(String suffix) => Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (suffix.isNotEmpty)
+              SizedBox(width: 64, child: Text(suffix, style: Theme.of(context).textTheme.labelLarge)),
+            if (attack)
+              FilledButton.icon(
+                icon: const Icon(Icons.casino),
+                label: Text('${L.t('attack')} ${sign(bonus)}'),
+                onPressed: () => showRoll(
+                  context,
+                  st.doRoll('1d20${sign(bonus)}',
+                      label: '${s.name}${suffix.isEmpty ? '' : ' $suffix'} (${L.t('attack')})', mode: mode),
+                ),
+              ),
+            if (dmg.isNotEmpty)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.bolt),
+                label: Text('${L.t('damage')} $dmg'),
+                onPressed: () => showRoll(
+                  context,
+                  st.doRoll(dmg, label: '${s.name}${suffix.isEmpty ? '' : ' $suffix'} (${L.t('damage')})'),
+                ),
+              ),
+          ],
+        );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.name, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              [
+                spellLevelLabel(s),
+                if (beams > 1) '$beams ${L.t('beams')}',
+                if (scaled) '${L.t('scaled_at')} ${c.level}',
+              ].join(' · '),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            if (beams > 1)
+              for (var i = 1; i <= beams; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: buttons('${L.t('beam')} $i'),
+                )
+            else
+              buttons(''),
           ],
         ),
       ),

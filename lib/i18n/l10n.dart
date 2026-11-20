@@ -146,6 +146,9 @@ const Map<String, List<String>> _s = {
   'spell_higher': ['At higher levels', 'A niveles superiores'],
   'spell_name': ['Name', 'Nombre'],
   'spells_roll': ['Spells', 'Hechizos'],
+  'beam': ['Beam', 'Rayo'],
+  'beams': ['beams', 'rayos'],
+  'scaled_at': ['scaled to level', 'escalado a nivel'],
   'srd_note': [
     'Spell text: SRD 5.1 (CC-BY-4.0), in English. You can edit any spell.',
     'Texto de hechizos: SRD 5.1 (CC-BY-4.0), en inglés. Puedes editar cualquiera.'

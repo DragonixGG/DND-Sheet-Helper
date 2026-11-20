@@ -31,6 +31,29 @@ void main() {
     expect(spellAttackBonus(k), 7);
   });
 
+  test('los trucos escalan con el nivel: rayos de Eldritch Blast y dados de Fire Bolt', () {
+    final k = Character.khorath(); // nivel 5
+    final eb = SpellCatalog.byId['eldritch-blast']!;
+    final fb = SpellCatalog.byId['fire-bolt']!;
+    expect(isBeamSpell(eb), isTrue);
+    expect(isAttackSpell(eb), isTrue);
+    expect(beamCount(k, eb), 2);
+    expect(scaledDamage(k, eb), '1d10'); // cada rayo tira 1d10
+    expect(beamCount(k, fb), 1);
+    expect(scaledDamage(k, fb), '2d10');
+    k.level = 11;
+    expect(beamCount(k, eb), 3);
+    expect(scaledDamage(k, fb), '3d10');
+    k.level = 4;
+    expect(beamCount(k, eb), 1);
+    expect(scaledDamage(k, fb), '1d10');
+    // Un hechizo de nivel 1 no escala con el nivel del personaje.
+    expect(scaledDamage(k..level = 17, SpellCatalog.byId['burning-hands']!), '3d6');
+    // Se conservan los modificadores escritos a mano.
+    final custom = Spell(id: 'x', level: 0, damage: '1d8+CHA');
+    expect(scaledDamage(k, custom), '4d8+CHA');
+  });
+
   test('espacios de pacto del Brujo', () {
     expect(warlockPactSlots(5), (2, 3));
     expect(warlockPactSlots(1), (1, 1));

@@ -1,4 +1,5 @@
 import '../models/character.dart';
+import '../models/spell.dart';
 
 int scoreMod(int score) => ((score - 10) / 2).floor();
 
@@ -32,6 +33,35 @@ int spellSaveDc(Character c) =>
   final count = l == 1 ? 1 : (l < 11 ? 2 : (l < 17 ? 3 : 4));
   final slotLevel = l < 3 ? 1 : (l < 5 ? 2 : (l < 7 ? 3 : (l < 9 ? 4 : 5)));
   return (count, slotLevel);
+}
+
+/// Escalón de los trucos según el nivel del personaje: 1 (niv. 1-4), 2 (5-10), 3 (11-16), 4 (17+).
+int cantripTier(Character c) {
+  final l = c.level;
+  return 1 + (l >= 5 ? 1 : 0) + (l >= 11 ? 1 : 0) + (l >= 17 ? 1 : 0);
+}
+
+/// Trucos que en vez de más dados lanzan más rayos (Eldritch Blast): un ataque por rayo.
+bool isBeamSpell(Spell s) =>
+    s.level == 0 && (s.id.endsWith('eldritch-blast') || s.higher.toLowerCase().contains('beam'));
+
+/// El hechizo pide una tirada de ataque de hechizo.
+bool isAttackSpell(Spell s) => s.desc.toLowerCase().contains('spell attack');
+
+/// Cuántos ataques/rayos hace el hechizo al nivel actual.
+int beamCount(Character c, Spell s) => isBeamSpell(s) ? cantripTier(c) : 1;
+
+/// Daño de una tirada al nivel actual: en los trucos normales se multiplica el
+/// número de dados del primer término (Fire Bolt 1d10 → 2d10 a nivel 5).
+/// Los rayos (Eldritch Blast) tiran el daño base una vez por rayo.
+String scaledDamage(Character c, Spell s) {
+  if (s.level != 0 || isBeamSpell(s)) return s.damage;
+  final tier = cantripTier(c);
+  if (tier == 1) return s.damage;
+  return s.damage.replaceFirstMapped(
+    RegExp(r'(\d*)d(\d+)', caseSensitive: false),
+    (m) => '${(int.tryParse(m.group(1)!) ?? 1) * tier}d${m.group(2)}',
+  );
 }
 
 /// Trucos y hechizos conocidos del Brujo (PHB 2014) según el nivel.
