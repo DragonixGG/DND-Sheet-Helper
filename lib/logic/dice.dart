@@ -14,11 +14,19 @@ class RollResult {
     this.note = '',
     this.dieSides = 0,
     this.dieValue = 0,
-  });
+    List<int>? diceSides,
+    List<int>? diceValues,
+  })  : diceSides = diceSides ?? (dieSides > 0 ? [dieSides] : const []),
+        diceValues = diceValues ?? (dieSides > 0 ? [dieValue] : const []);
 
-  /// Caras y valor del primer dado de la tirada (0 si no hay dados), para la animación.
+  /// Caras y valor del primer dado de la tirada (0 si no hay dados).
   final int dieSides;
   final int dieValue;
+
+  /// Todos los dados tirados (caras y valor), para dibujarlos todos.
+  /// Con ventaja/desventaja solo va el d20 que cuenta.
+  final List<int> diceSides;
+  final List<int> diceValues;
   final String label;
   final String formula;
   final String detail;
@@ -39,6 +47,8 @@ class RollResult {
         note: n,
         dieSides: dieSides,
         dieValue: dieValue,
+        diceSides: diceSides,
+        diceValues: diceValues,
       );
 
   Map<String, dynamic> toJson() => {
@@ -52,6 +62,8 @@ class RollResult {
         'note': note,
         'dieSides': dieSides,
         'dieValue': dieValue,
+        'diceSides': diceSides,
+        'diceValues': diceValues,
       };
 
   factory RollResult.fromJson(Map<String, dynamic> j) => RollResult(
@@ -65,6 +77,8 @@ class RollResult {
         note: (j['note'] ?? '') as String,
         dieSides: (j['dieSides'] ?? 0) as int,
         dieValue: (j['dieValue'] ?? 0) as int,
+        diceSides: (j['diceSides'] as List?)?.cast<int>(),
+        diceValues: (j['diceValues'] as List?)?.cast<int>(),
       );
 }
 
@@ -88,6 +102,8 @@ RollResult? rollDice(
   var nat1 = false;
   var dieSides = 0;
   var dieValue = 0;
+  final allSides = <int>[];
+  final allValues = <int>[];
   final detail = StringBuffer();
 
   for (final m in re.allMatches(s)) {
@@ -117,6 +133,8 @@ RollResult? rollDice(
         nat20 = kept == 20;
         nat1 = kept == 1;
         total += kept;
+        allSides.add(20);
+        allValues.add(kept);
         if (dieSides == 0) {
           dieSides = 20;
           dieValue = kept;
@@ -124,6 +142,10 @@ RollResult? rollDice(
       } else {
         final rolls = [for (var i = 0; i < count; i++) r.nextInt(sides) + 1];
         total += sign * rolls.fold<int>(0, (a, b) => a + b);
+        for (final v in rolls) {
+          allSides.add(sides);
+          allValues.add(v);
+        }
         if (dieSides == 0) {
           dieSides = sides;
           dieValue = rolls.first;
@@ -148,5 +170,7 @@ RollResult? rollDice(
     nat1: nat1,
     dieSides: dieSides,
     dieValue: dieValue,
+    diceSides: allSides,
+    diceValues: allValues,
   );
 }

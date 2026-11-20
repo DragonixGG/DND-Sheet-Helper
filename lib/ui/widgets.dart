@@ -70,7 +70,7 @@ class _RollDialog extends StatefulWidget {
 }
 
 class _RollDialogState extends State<_RollDialog> {
-  late bool _done = widget.r.dieSides == 0;
+  late bool _done = widget.r.diceSides.isEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -86,16 +86,14 @@ class _RollDialogState extends State<_RollDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (r.dieSides > 0)
+            if (r.diceSides.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                child: RollingDie(
-                  sides: r.dieSides,
-                  value: r.dieValue,
+                child: DiceTray(
+                  rolls: [r],
                   animate: widget.animate,
-                  size: 110,
-                  color: color,
-                  glow: r.nat20 || r.nat1,
+                  maxSize: 110,
+                  colorOf: (_) => color,
                   onDone: () {
                     if (mounted) setState(() => _done = true);
                   },
@@ -202,7 +200,7 @@ class _MultiRollDialogState extends State<_MultiRollDialog> {
   @override
   void initState() {
     super.initState();
-    _pending = widget.rs.where((r) => r.dieSides > 0).length;
+    _pending = widget.rs.any((r) => r.diceSides.isNotEmpty) ? 1 : 0;
   }
 
   @override
@@ -217,24 +215,14 @@ class _MultiRollDialogState extends State<_MultiRollDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 4,
-              children: [
-                for (final r in widget.rs)
-                  if (r.dieSides > 0)
-                    RollingDie(
-                      sides: r.dieSides,
-                      value: r.dieValue,
-                      animate: widget.animate,
-                      size: 64,
-                      color: colorOf(r),
-                      glow: r.nat20 || r.nat1,
-                      onDone: () {
-                        if (mounted) setState(() => _pending--);
-                      },
-                    ),
-              ],
+            DiceTray(
+              rolls: widget.rs,
+              animate: widget.animate,
+              maxSize: 64,
+              colorOf: colorOf,
+              onDone: () {
+                if (mounted) setState(() => _pending = 0);
+              },
             ),
             Opacity(
               opacity: done ? 1 : 0,
@@ -270,6 +258,69 @@ class _MultiRollDialogState extends State<_MultiRollDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(L.t('close'))),
+      ],
+    );
+  }
+}
+
+/// Dibuja todos los dados de una o varias tiradas (6d4 = seis d4), rodando a la vez.
+/// El tamaño se reduce cuantos más dados haya; llama a [onDone] cuando paran todos.
+class DiceTray extends StatefulWidget {
+  const DiceTray({
+    super.key,
+    required this.rolls,
+    required this.animate,
+    required this.maxSize,
+    required this.colorOf,
+    this.onDone,
+  });
+
+  final List<RollResult> rolls;
+  final bool animate;
+  final double maxSize;
+  final Color Function(RollResult) colorOf;
+  final VoidCallback? onDone;
+
+  /// Tamaño de cada dado según cuántos hay.
+  static double sizeFor(int n, double maxSize) {
+    final s = n <= 1 ? maxSize : (n <= 3 ? 80.0 : (n <= 6 ? 60.0 : (n <= 12 ? 48.0 : 38.0)));
+    return s > maxSize ? maxSize : s;
+  }
+
+  @override
+  State<DiceTray> createState() => _DiceTrayState();
+}
+
+class _DiceTrayState extends State<DiceTray> {
+  late int _pending = widget.rolls.fold(0, (a, r) => a + r.diceSides.length);
+
+  void _one() {
+    _pending--;
+    if (_pending == 0) widget.onDone?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final n = widget.rolls.fold<int>(0, (a, r) => a + r.diceSides.length);
+    final size = DiceTray.sizeFor(n, widget.maxSize);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (final r in widget.rolls)
+          for (var i = 0; i < r.diceSides.length; i++)
+            RollingDie(
+              sides: r.diceSides[i],
+              value: r.diceValues[i],
+              animate: widget.animate,
+              size: size,
+              // El color de 20/1 natural solo en el d20; el resto, el color normal.
+              color: r.diceSides[i] == 20 ? widget.colorOf(r) : cs.primary,
+              glow: r.diceSides[i] == 20 && (r.nat20 || r.nat1),
+              onDone: _one,
+            ),
       ],
     );
   }

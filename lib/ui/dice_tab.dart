@@ -105,16 +105,11 @@ class _DiceTabState extends State<DiceTab> {
         for (final w in weapons) _WeaponRow(w: w, mode: _mode),
 
         SectionTitle(L.t('spells_roll')),
-        // Chip genérico solo si ningún hechizo preparado tiene su propio botón de ataque.
-        if (!c.spells.any((e) => e.prepared && e.spell != null && isAttackSpell(e.spell!)))
+        // Todos los hechizos preparados, cada uno con su ataque (d20 + ataque de hechizo).
+        if (!c.spells.any((e) => e.prepared && e.spell != null))
           _chips([(L.t('spell_attack'), spellAttackBonus(c))]),
         for (final e in c.spells)
-          if (e.spell != null &&
-              e.prepared &&
-              (e.spell!.damage.isNotEmpty ||
-                  isAttackSpell(e.spell!) ||
-                  spellSaveAbility(e.spell!).isNotEmpty))
-            _SpellRollCard(spell: e.spell!, mode: _mode),
+          if (e.spell != null && e.prepared) _SpellRollCard(spell: e.spell!, mode: _mode),
 
         SectionTitle(L.t('free_dice')),
         Row(
@@ -390,8 +385,16 @@ class _SpellRollCardState extends State<_SpellRollCard> {
               spacing: 8,
               runSpacing: 4,
               children: [
+                // Todos los hechizos tienen su tirada de ataque (el DM puede pedirla);
+                // en los que piden "spell attack" es el botón principal.
                 if (attack)
                   FilledButton.icon(
+                    icon: const Icon(Icons.casino),
+                    label: Text('${L.t('attack')} ${sign(bonus)}$times'),
+                    onPressed: rollAttack,
+                  )
+                else
+                  OutlinedButton.icon(
                     icon: const Icon(Icons.casino),
                     label: Text('${L.t('attack')} ${sign(bonus)}$times'),
                     onPressed: rollAttack,
