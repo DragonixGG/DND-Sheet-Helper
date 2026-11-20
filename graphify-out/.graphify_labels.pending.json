@@ -33,5 +33,6 @@
   "31": "StatelessWidget",
   "32": "AppState",
   "33": "migrate",
-  "34": "build.ps1"
+  "34": "build.ps1",
+  "35": "gear_tab.dart"
 }
