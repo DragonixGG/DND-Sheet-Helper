@@ -208,17 +208,62 @@ class _DashedRRect extends CustomPainter {
 }
 
 /// Carta que se puede arrastrar (pulsación larga) y tocar para verla en grande.
-class _DraggableCard extends StatelessWidget {
+/// Al acercarla al borde superior o inferior, la página se desplaza sola.
+class _DraggableCard extends StatefulWidget {
   const _DraggableCard({required this.entry, required this.width});
   final SpellEntry entry;
   final double width;
 
   @override
+  State<_DraggableCard> createState() => _DraggableCardState();
+}
+
+class _DraggableCardState extends State<_DraggableCard> {
+  EdgeDraggingAutoScroller? _scroller;
+
+  void _start() {
+    // La página (vertical), no la fila del grimorio (horizontal).
+    final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
+    _scroller = scrollable == null
+        ? null
+        : EdgeDraggingAutoScroller(
+            scrollable,
+            velocityScalar: 25,
+            onScrollViewScrolled: () {},
+          );
+  }
+
+  void _update(DragUpdateDetails d) {
+    final w = widget.width;
+    _scroller?.startAutoScrollIfNecessary(
+      Rect.fromCenter(center: d.globalPosition, width: w, height: w * 1.4),
+    );
+  }
+
+  void _stop() {
+    _scroller?.stopAutoScroll();
+    _scroller = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final entry = widget.entry;
+    final width = widget.width;
     final card = SpellMiniCard(entry.spell!, width: width);
     return LongPressDraggable<String>(
       data: entry.id,
       hapticFeedbackOnStart: true,
+      onDragStarted: _start,
+      onDragUpdate: _update,
+      onDragEnd: (_) => _stop(),
+      onDraggableCanceled: (v, o) => _stop(),
+      onDragCompleted: _stop,
       feedback: Material(
         color: Colors.transparent,
         child: Transform.rotate(
