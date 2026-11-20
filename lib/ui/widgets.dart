@@ -147,6 +147,134 @@ class _RollDialogState extends State<_RollDialog> {
   }
 }
 
+/// Varias tiradas a la vez (ej. los rayos de Eldritch Blast): todos los dados ruedan juntos
+/// y debajo sale cada resultado. Con [showSum] se muestra además la suma (daño total).
+void showRolls(
+  BuildContext context,
+  String title,
+  List<RollResult?> results, {
+  String itemLabel = '',
+  bool showSum = false,
+}) {
+  final rs = results.whereType<RollResult>().toList();
+  if (rs.isEmpty) {
+    showRoll(context, null);
+    return;
+  }
+  if (rs.length == 1) {
+    showRoll(context, rs.first);
+    return;
+  }
+  final animate = AppScope.of(context).settings.animations;
+  showDialog<void>(
+    context: context,
+    builder: (_) => _MultiRollDialog(
+      title: title,
+      rs: rs,
+      animate: animate,
+      itemLabel: itemLabel,
+      showSum: showSum,
+    ),
+  );
+}
+
+class _MultiRollDialog extends StatefulWidget {
+  const _MultiRollDialog({
+    required this.title,
+    required this.rs,
+    required this.animate,
+    required this.itemLabel,
+    required this.showSum,
+  });
+  final String title;
+  final List<RollResult> rs;
+  final bool animate;
+  final String itemLabel;
+  final bool showSum;
+
+  @override
+  State<_MultiRollDialog> createState() => _MultiRollDialogState();
+}
+
+class _MultiRollDialogState extends State<_MultiRollDialog> {
+  int _pending = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pending = widget.rs.where((r) => r.dieSides > 0).length;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Color colorOf(RollResult r) => r.nat20 ? Colors.green.shade700 : (r.nat1 ? cs.error : cs.primary);
+    final done = _pending <= 0;
+    final sum = widget.rs.fold<int>(0, (a, r) => a + r.total);
+    return AlertDialog(
+      title: Text(widget.title, textAlign: TextAlign.center),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              children: [
+                for (final r in widget.rs)
+                  if (r.dieSides > 0)
+                    RollingDie(
+                      sides: r.dieSides,
+                      value: r.dieValue,
+                      animate: widget.animate,
+                      size: 64,
+                      color: colorOf(r),
+                      glow: r.nat20 || r.nat1,
+                      onDone: () {
+                        if (mounted) setState(() => _pending--);
+                      },
+                    ),
+              ],
+            ),
+            Opacity(
+              opacity: done ? 1 : 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < widget.rs.length; i++)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Text('${widget.itemLabel} ${i + 1}'.trim(),
+                          style: Theme.of(context).textTheme.labelLarge),
+                      title: Text(
+                        '${widget.rs[i].total}'
+                        '${widget.rs[i].nat20 ? '  ${L.t('nat20')}' : (widget.rs[i].nat1 ? '  ${L.t('nat1')}' : '')}',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: colorOf(widget.rs[i]),
+                            ),
+                      ),
+                      subtitle: Text('${widget.rs[i].formula}  ·  ${widget.rs[i].detail}'),
+                    ),
+                  if (widget.showSum) ...[
+                    const Divider(),
+                    Text('${L.t('total')}: $sum',
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(L.t('close'))),
+      ],
+    );
+  }
+}
+
 /// Descripción de un campo editable en un diálogo genérico.
 class FieldSpec {
   FieldSpec(

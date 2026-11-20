@@ -146,6 +146,8 @@ const Map<String, List<String>> _s = {
   'spell_higher': ['At higher levels', 'A niveles superiores'],
   'spell_name': ['Name', 'Nombre'],
   'spells_roll': ['Spells', 'Hechizos'],
+  'total': ['Total', 'Total'],
+  'see_card': ['See card', 'Ver carta'],
   'beam': ['Beam', 'Rayo'],
   'beams': ['beams', 'rayos'],
   'scaled_at': ['scaled to level', 'escalado a nivel'],

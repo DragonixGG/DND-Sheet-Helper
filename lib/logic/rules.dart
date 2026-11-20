@@ -64,6 +64,37 @@ String scaledDamage(Character c, Spell s) {
   );
 }
 
+/// Qué cambia en un truco al nivel actual, sacado del texto "At Higher Levels"
+/// (ej. "two beams at 5th level" o "At 5th level, the melee attack deals an extra 1d8...").
+/// Vacío si no es un truco o el personaje aún no llega al nivel 5.
+String cantripLevelNote(Character c, Spell s) {
+  if (s.level != 0) return '';
+  final l = c.level;
+  final t = l >= 17 ? 17 : (l >= 11 ? 11 : (l >= 5 ? 5 : 0));
+  if (t == 0) return '';
+  final text = s.higher.isNotEmpty ? s.higher : s.desc;
+  final mark = RegExp('\\b${t}th level', caseSensitive: false);
+  final sentences = text.split(RegExp(r'(?<=\.)\s+'));
+  for (final sentence in sentences) {
+    if (!mark.hasMatch(sentence)) continue;
+    // Si la frase habla de varios niveles, nos quedamos con el trozo de este nivel.
+    final levels = RegExp(r'\b\d+th level', caseSensitive: false).allMatches(sentence).length;
+    if (levels > 1) {
+      for (final part in sentence.split(RegExp(r':\s*|,\s*(?:and\s+)?|\s+and\s+'))) {
+        if (mark.hasMatch(part)) return _tidy(part);
+      }
+    }
+    return _tidy(sentence);
+  }
+  return '';
+}
+
+String _tidy(String s) {
+  var t = s.trim();
+  if (t.endsWith('.')) t = t.substring(0, t.length - 1);
+  return t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
+}
+
 /// Trucos y hechizos conocidos del Brujo (PHB 2014) según el nivel.
 (int, int) warlockKnown(int level) {
   const spells = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15];

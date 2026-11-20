@@ -54,6 +54,26 @@ void main() {
     expect(scaledDamage(k, custom), '4d8+CHA');
   });
 
+  test('nota de lo que cambia el truco al nivel actual', () {
+    final k = Character.khorath(); // nivel 5
+    expect(cantripLevelNote(k, SpellCatalog.byId['eldritch-blast']!), 'Two beams at 5th level');
+    expect(cantripLevelNote(k..level = 11, SpellCatalog.byId['eldritch-blast']!), 'Three beams at 11th level');
+    final booming = Spell(
+      id: 'wd:booming-blade',
+      level: 0,
+      higher: 'At 5th level, the melee attack deals an extra 1d8 thunder damage to the target on a hit, '
+          'and the damage the target takes for moving increases to 2d8. Both damage rolls increase by 1d8 '
+          'at 11th level (2d8 and 3d8) and again at 17th level (3d8 and 4d8).',
+    );
+    expect(
+      cantripLevelNote(k..level = 5, booming),
+      'At 5th level, the melee attack deals an extra 1d8 thunder damage to the target on a hit, '
+      'and the damage the target takes for moving increases to 2d8',
+    );
+    expect(cantripLevelNote(k..level = 4, booming), '');
+    expect(cantripLevelNote(k..level = 5, SpellCatalog.byId['burning-hands']!), '');
+  });
+
   test('espacios de pacto del Brujo', () {
     expect(warlockPactSlots(5), (2, 3));
     expect(warlockPactSlots(1), (1, 1));

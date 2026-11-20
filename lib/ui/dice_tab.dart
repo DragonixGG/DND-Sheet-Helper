@@ -105,7 +105,9 @@ class _DiceTabState extends State<DiceTab> {
         for (final w in weapons) _WeaponRow(w: w, mode: _mode),
 
         SectionTitle(L.t('spells_roll')),
-        _chips([(L.t('spell_attack'), spellAttackBonus(c))]),
+        // Chip genérico solo si ningún hechizo preparado tiene su propio botón de ataque.
+        if (!c.spells.any((e) => e.prepared && e.spell != null && isAttackSpell(e.spell!)))
+          _chips([(L.t('spell_attack'), spellAttackBonus(c))]),
         for (final e in c.spells)
           if (e.spell != null &&
               e.prepared &&
@@ -260,63 +262,102 @@ class _SpellRollCard extends StatelessWidget {
     final dmg = scaledDamage(c, s);
     final attack = isAttackSpell(s);
     final bonus = spellAttackBonus(c);
-    final scaled = s.level == 0 && (beams > 1 || dmg != s.damage);
+    final note = cantripLevelNote(c, s);
+    final times = beams > 1 ? ' ×$beams' : '';
 
-    Widget buttons(String suffix) => Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (suffix.isNotEmpty)
-              SizedBox(width: 64, child: Text(suffix, style: Theme.of(context).textTheme.labelLarge)),
-            if (attack)
-              FilledButton.icon(
-                icon: const Icon(Icons.casino),
-                label: Text('${L.t('attack')} ${sign(bonus)}'),
-                onPressed: () => showRoll(
-                  context,
-                  st.doRoll('1d20${sign(bonus)}',
-                      label: '${s.name}${suffix.isEmpty ? '' : ' $suffix'} (${L.t('attack')})', mode: mode),
-                ),
-              ),
-            if (dmg.isNotEmpty)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.bolt),
-                label: Text('${L.t('damage')} $dmg'),
-                onPressed: () => showRoll(
-                  context,
-                  st.doRoll(dmg, label: '${s.name}${suffix.isEmpty ? '' : ' $suffix'} (${L.t('damage')})'),
-                ),
-              ),
-          ],
-        );
+    // Un solo botón tira todos los rayos a la vez (cada uno con su d20 y su daño).
+    void rollAttack() {
+      final label = '${s.name} (${L.t('attack')})';
+      showRolls(
+        context,
+        label,
+        [for (var i = 0; i < beams; i++) st.doRoll('1d20${sign(bonus)}', label: label, mode: mode)],
+        itemLabel: L.t('beam'),
+      );
+    }
+
+    void rollDamage() {
+      final label = '${s.name} (${L.t('damage')})';
+      showRolls(
+        context,
+        label,
+        [for (var i = 0; i < beams; i++) st.doRoll(dmg, label: label)],
+        itemLabel: L.t('beam'),
+        showSum: true,
+      );
+    }
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s.name, style: Theme.of(context).textTheme.titleMedium),
-            Text(
-              [
-                spellLevelLabel(s),
-                if (beams > 1) '$beams ${L.t('beams')}',
-                if (scaled) '${L.t('scaled_at')} ${c.level}',
-              ].join(' · '),
-              style: Theme.of(context).textTheme.bodySmall,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Tocar el nombre abre la carta del hechizo sin salir de Dados.
+          InkWell(
+            onTap: () => showSpellDialog(context, s),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 36,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      color: schoolColor(s.school),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.name, style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          [spellLevelLabel(s), if (beams > 1) '$beams ${L.t('beams')}'].join(' · '),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.style, size: 20, color: Theme.of(context).colorScheme.primary),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            if (beams > 1)
-              for (var i = 1; i <= beams; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: buttons('${L.t('beam')} $i'),
-                )
-            else
-              buttons(''),
-          ],
-        ),
+          ),
+          if (note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 0, 12, 4),
+              child: Text(
+                '${L.t('level_n')} ${c.level}: $note',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if (attack)
+                  FilledButton.icon(
+                    icon: const Icon(Icons.casino),
+                    label: Text('${L.t('attack')} ${sign(bonus)}$times'),
+                    onPressed: rollAttack,
+                  ),
+                if (dmg.isNotEmpty)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.bolt),
+                    label: Text('${L.t('damage')} $dmg$times'),
+                    onPressed: rollDamage,
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

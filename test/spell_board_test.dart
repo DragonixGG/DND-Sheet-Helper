@@ -4,8 +4,41 @@ import 'package:hoja_dnd/models/character.dart';
 import 'package:hoja_dnd/models/spell.dart';
 import 'package:hoja_dnd/state/app_state.dart';
 import 'package:hoja_dnd/ui/spell_board.dart';
+import 'package:hoja_dnd/ui/widgets.dart';
 
 void main() {
+  testWidgets('tirada múltiple: un botón tira los dos rayos y muestra el total', (tester) async {
+    final st = AppState()
+      ..character = Character.khorath()
+      ..settings.haptics = false;
+    await tester.pumpWidget(AppScope(
+      state: st,
+      child: MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showRolls(
+                context,
+                'Eldritch Blast (Damage)',
+                [st.doRoll('1d10', label: 'EB'), st.doRoll('1d10', label: 'EB')],
+                itemLabel: 'Beam',
+                showSum: true,
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Beam 1'), findsOneWidget);
+    expect(find.text('Beam 2'), findsOneWidget);
+    expect(find.textContaining('Total: '), findsOneWidget);
+    expect(st.rolls.length, 2);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('al arrastrar una carta hacia el borde superior la página sube sola', (tester) async {
     final st = AppState()
       ..character = Character.khorath()
