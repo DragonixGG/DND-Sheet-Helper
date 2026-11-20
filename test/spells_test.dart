@@ -1,0 +1,96 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hoja_dnd/logic/rules.dart';
+import 'package:hoja_dnd/models/character.dart';
+import 'package:hoja_dnd/models/spell.dart';
+import 'package:hoja_dnd/state/app_state.dart';
+import 'package:hoja_dnd/ui/spell_card.dart';
+
+void main() {
+  setUpAll(() => SpellCatalog.setFromJson(File('assets/spells_srd.json').readAsStringSync()));
+
+  test('el catálogo SRD carga con los datos esperados', () {
+    expect(SpellCatalog.all.length, 319);
+    final fb = SpellCatalog.byId['fireball']!;
+    expect(fb.level, 3);
+    expect(fb.school, 'evocation');
+    expect(fb.damage, '8d6');
+    expect(fb.classes, containsAll(['sorcerer', 'wizard']));
+    expect(SpellCatalog.byId['eldritch-blast']!.classes, contains('warlock'));
+    expect(SpellCatalog.byId['eldritch-blast']!.level, 0);
+  });
+
+  test('ataque y CD de hechizo de Khorath: +4 y 12', () {
+    final k = Character.khorath();
+    expect(spellAttackBonus(k), 4);
+    expect(spellSaveDc(k), 12);
+    expect(k.slots, {3: 2});
+    k.castAbility = 'int';
+    expect(spellAttackBonus(k), 7);
+  });
+
+  test('espacios de pacto del Brujo', () {
+    expect(warlockPactSlots(5), (2, 3));
+    expect(warlockPactSlots(1), (1, 1));
+    expect(warlockPactSlots(11), (3, 5));
+  });
+
+  test('hechizos, espacios y hechizos propios se guardan y cargan', () {
+    final k = Character.khorath()
+      ..spells.add(SpellEntry(id: 'eldritch-blast', prepared: true))
+      ..spells.add(SpellEntry(
+        id: 'custom-1',
+        custom: Spell(id: 'custom-1', name: 'Palito mágico', level: 2, damage: '1d4'),
+      ))
+      ..slotsUsed[3] = 1;
+    final back = Character.fromJson(k.toJson());
+    expect(back.spells.length, 2);
+    expect(back.spells[0].spell!.name, 'Eldritch Blast');
+    expect(back.spells[1].spell!.name, 'Palito mágico');
+    expect(back.slots, {3: 2});
+    expect(back.slotsUsed, {3: 1});
+    // Datos antiguos sin magia: se cargan vacíos.
+    final old = k.toJson()
+      ..remove('spells')
+      ..remove('slots')
+      ..remove('castAbility');
+    final c = Character.fromJson(old);
+    expect(c.spells, isEmpty);
+    expect(c.castAbility, 'cha');
+  });
+
+  test('gastar y recuperar espacios, y migración v3 de un Brujo', () {
+    final st = AppState()..character = Character.khorath();
+    st.toggleSlot(3, 0);
+    expect(st.character.slotsUsed[3], 1);
+    st.toggleSlot(3, 0); // queda un espacio libre en la posición 0
+    expect(st.character.slotsUsed[3], 2);
+    st.toggleSlot(3, 0); // espacio gastado: se devuelve
+    expect(st.character.slotsUsed[3], 1);
+    st.restoreSlots();
+    expect(st.character.slotsUsed, isEmpty);
+
+    final w = AppState()
+      ..character = Character.khorath()
+      ..character.slots.clear();
+    w.migrate(2);
+    expect(w.character.slots, {3: 2});
+  });
+
+  testWidgets('la carta de hechizo muestra nombre, subtítulo y recuadro de niveles superiores',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: SpellCard(SpellCatalog.byId['fireball']!)),
+        ),
+      ),
+    );
+    expect(find.text('FIREBALL'), findsOneWidget);
+    expect(find.textContaining('EVOCATION'), findsOneWidget);
+    expect(find.textContaining('At higher levels.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

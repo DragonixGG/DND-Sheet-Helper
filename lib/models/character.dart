@@ -1,0 +1,509 @@
+import 'spell.dart';
+
+const abilityKeys =['str', 'dex', 'con', 'int', 'wis', 'cha'];
+
+class SkillDef {
+  const SkillDef(this.key, this.ability);
+  final String key;
+  final String ability;
+}
+
+const skillDefs = [
+  SkillDef('acrobatics', 'dex'),
+  SkillDef('animal_handling', 'wis'),
+  SkillDef('arcana', 'int'),
+  SkillDef('athletics', 'str'),
+  SkillDef('deception', 'cha'),
+  SkillDef('history', 'int'),
+  SkillDef('insight', 'wis'),
+  SkillDef('intimidation', 'cha'),
+  SkillDef('investigation', 'int'),
+  SkillDef('medicine', 'wis'),
+  SkillDef('nature', 'int'),
+  SkillDef('perception', 'wis'),
+  SkillDef('performance', 'cha'),
+  SkillDef('persuasion', 'cha'),
+  SkillDef('religion', 'int'),
+  SkillDef('sleight_of_hand', 'dex'),
+  SkillDef('stealth', 'dex'),
+  SkillDef('survival', 'wis'),
+];
+
+int _counter = 0;
+String newId() =>
+    '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${(_counter++).toRadixString(36)}';
+
+int _int(dynamic v, int def) => v is num ? v.toInt() : def;
+String _str(dynamic v) => v is String ? v : '';
+
+/// Objeto libre: arma, armadura, equipo... Todo es texto editable a mano.
+class Item {
+  Item({
+    required this.id,
+    this.name = '',
+    this.kind = 'gear',
+    this.description = '',
+    this.damage = '',
+    this.attackFormula = '',
+    this.notes = '',
+    this.quantity = 1,
+    this.equipped = false,
+    this.nat20Damage,
+  });
+
+  String id;
+  String name;
+  String kind; // weapon | armor | gear | magic | other
+  String description;
+  String damage; // fórmula, ej. 1d6 o 1d8+STR
+  String attackFormula; // ej. CHA + PROF
+  String notes; // reglas especiales en texto libre
+  int quantity;
+  bool equipped;
+  int? nat20Damage; // daño fijo con 20 natural (opcional)
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'kind': kind,
+        'description': description,
+        'damage': damage,
+        'attackFormula': attackFormula,
+        'notes': notes,
+        'quantity': quantity,
+        'equipped': equipped,
+        'nat20Damage': nat20Damage,
+      };
+
+  factory Item.fromJson(Map<String, dynamic> j) => Item(
+        id: _str(j['id']).isEmpty ? newId() : _str(j['id']),
+        name: _str(j['name']),
+        kind: _str(j['kind']).isEmpty ? 'gear' : _str(j['kind']),
+        description: _str(j['description']),
+        damage: _str(j['damage']),
+        attackFormula: _str(j['attackFormula']),
+        notes: _str(j['notes']),
+        quantity: _int(j['quantity'], 1),
+        equipped: j['equipped'] == true,
+        nat20Damage: j['nat20Damage'] is num ? (j['nat20Damage'] as num).toInt() : null,
+      );
+}
+
+class Trait {
+  Trait({required this.id, this.name = '', this.description = ''});
+  String id;
+  String name;
+  String description;
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'description': description};
+
+  factory Trait.fromJson(Map<String, dynamic> j) => Trait(
+        id: _str(j['id']).isEmpty ? newId() : _str(j['id']),
+        name: _str(j['name']),
+        description: _str(j['description']),
+      );
+}
+
+/// Una entrada del historial de cambios importantes.
+class ChangeEntry {
+  ChangeEntry({
+    required this.ts,
+    required this.kind,
+    required this.target,
+    this.before,
+    this.after,
+    this.reason = '',
+  });
+
+  final int ts; // milisegundos desde epoch
+  final String kind; // field | item | trait
+  final String target; // id de campo o id de objeto/rasgo
+  final dynamic before;
+  final dynamic after;
+  final String reason;
+
+  Map<String, dynamic> toJson() => {
+        'ts': ts,
+        'kind': kind,
+        'target': target,
+        'before': before,
+        'after': after,
+        'reason': reason,
+      };
+
+  factory ChangeEntry.fromJson(Map<String, dynamic> j) => ChangeEntry(
+        ts: _int(j['ts'], 0),
+        kind: _str(j['kind']),
+        target: _str(j['target']),
+        before: j['before'],
+        after: j['after'],
+        reason: _str(j['reason']),
+      );
+}
+
+class Character {
+  Character({
+    this.name = '',
+    this.className = '',
+    this.subclass = '',
+    this.race = '',
+    this.background = '',
+    this.alignment = '',
+    this.hitDice = '',
+    this.acFormula = '',
+    this.notes = '',
+    this.level = 1,
+    this.xp = 0,
+    this.maxHp = 10,
+    this.hp = 10,
+    this.tempHp = 0,
+    this.speed = 30,
+    this.inspiration = false,
+    Map<String, int>? scores,
+    Map<String, int>? overrides,
+    Set<String>? saveProf,
+    Map<String, int>? skillProf,
+    List<Item>? items,
+    List<Trait>? traits,
+    this.lore = '',
+    this.castAbility = 'cha',
+    Map<int, int>? slots,
+    Map<int, int>? slotsUsed,
+    List<SpellEntry>? spells,
+  })  : slots = slots ?? {},
+        slotsUsed = slotsUsed ?? {},
+        spells = spells ?? [],
+        scores = scores ?? {for (final k in abilityKeys) k: 10},
+        overrides = overrides ?? {},
+        saveProf = saveProf ?? {},
+        skillProf = skillProf ?? {},
+        items = items ?? [],
+        traits = traits ?? [];
+
+  String name, className, subclass, race, background, alignment, hitDice, acFormula, notes;
+
+  /// Libreta libre del jugador (historia, lore, apuntes). No se registra en el historial.
+  String lore;
+
+  /// Magia: característica de lanzamiento, espacios máximos y gastados por nivel (1-9)
+  /// y la lista de hechizos (preparados o solo en el libro).
+  String castAbility;
+  Map<int, int> slots;
+  Map<int, int> slotsUsed;
+  List<SpellEntry> spells;
+  int level, xp, maxHp, hp, tempHp, speed;
+  bool inspiration;
+  Map<String, int> scores;
+
+  /// Valores manuales que sustituyen al cálculo automático.
+  /// Claves: mod:str, save:wis, skill:arcana, ac, init, pb, passive.
+  Map<String, int> overrides;
+  Set<String> saveProf;
+  Map<String, int> skillProf; // 0 ninguna, 1 competencia, 2 pericia
+  List<Item> items;
+  List<Trait> traits;
+
+  /// Personaje de prueba del usuario.
+  factory Character.khorath() => Character(
+        name: 'Khorath',
+        className: 'Warlock',
+        subclass: 'Hexblade',
+        race: 'Dragonborn',
+        background: 'Haunted One',
+        level: 5,
+        maxHp: 30,
+        hp: 30,
+        speed: 30,
+        hitDice: '5d8',
+        acFormula: '16 + STR',
+        scores: {'str': 18, 'dex': 14, 'con': 17, 'int': 18, 'wis': 14, 'cha': 13},
+        // Fuerza +6 (objeto del DM); Destreza y Sabiduría siempre +0.
+        overrides: {'mod:str': 6, 'mod:dex': 0, 'mod:wis': 0},
+        castAbility: 'cha',
+        slots: {3: 2}, // Brujo nivel 5: 2 espacios de pacto de nivel 3
+        saveProf: {'wis', 'cha'},
+        skillProf: {'arcana': 1, 'deception': 1, 'stealth': 1, 'survival': 1},
+        items: [
+          Item(
+            id: newId(),
+            name: 'Plate armor',
+            kind: 'armor',
+            equipped: true,
+            description: 'Armadura de placas.',
+            notes: 'Regla de la casa: CA 16 + modificador de Fuerza.',
+          ),
+          Item(
+            id: newId(),
+            name: 'Shortsword',
+            kind: 'weapon',
+            equipped: true,
+            damage: '1d6+STR',
+            attackFormula: 'STR + PROF',
+          ),
+          Item(
+            id: newId(),
+            name: 'Shortsword',
+            kind: 'weapon',
+            equipped: true,
+            damage: '1d6+STR',
+            attackFormula: 'STR + PROF',
+          ),
+          Item(
+            id: newId(),
+            name: 'Palito',
+            kind: 'weapon',
+            equipped: true,
+            damage: '1d2+STR',
+            attackFormula: 'STR + PROF',
+            nat20Damage: 20,
+            notes: 'Con un 20 natural hace 20 de daño.',
+          ),
+        ],
+      );
+
+  dynamic get(String id) {
+    switch (id) {
+      case 'name':
+        return name;
+      case 'className':
+        return className;
+      case 'subclass':
+        return subclass;
+      case 'race':
+        return race;
+      case 'background':
+        return background;
+      case 'alignment':
+        return alignment;
+      case 'hitDice':
+        return hitDice;
+      case 'acFormula':
+        return acFormula;
+      case 'notes':
+        return notes;
+      case 'lore':
+        return lore;
+      case 'castAbility':
+        return castAbility;
+      case 'level':
+        return level;
+      case 'xp':
+        return xp;
+      case 'maxHp':
+        return maxHp;
+      case 'hp':
+        return hp;
+      case 'tempHp':
+        return tempHp;
+      case 'speed':
+        return speed;
+      case 'inspiration':
+        return inspiration;
+    }
+    final i = id.indexOf(':');
+    if (i < 0) return null;
+    final p = id.substring(0, i);
+    final k = id.substring(i + 1);
+    switch (p) {
+      case 'slots':
+        return slots[int.tryParse(k)] ?? 0;
+      case 'score':
+        return scores[k];
+      case 'ovr':
+        return overrides[k];
+      case 'saveProf':
+        return saveProf.contains(k);
+      case 'skillProf':
+        return skillProf[k] ?? 0;
+    }
+    return null;
+  }
+
+  void set(String id, dynamic v) {
+    switch (id) {
+      case 'name':
+        name = _str(v);
+        return;
+      case 'className':
+        className = _str(v);
+        return;
+      case 'subclass':
+        subclass = _str(v);
+        return;
+      case 'race':
+        race = _str(v);
+        return;
+      case 'background':
+        background = _str(v);
+        return;
+      case 'alignment':
+        alignment = _str(v);
+        return;
+      case 'hitDice':
+        hitDice = _str(v);
+        return;
+      case 'acFormula':
+        acFormula = _str(v);
+        return;
+      case 'notes':
+        notes = _str(v);
+        return;
+      case 'lore':
+        lore = _str(v);
+        return;
+      case 'castAbility':
+        if (abilityKeys.contains(v)) castAbility = v as String;
+        return;
+      case 'level':
+        level = _int(v, level);
+        return;
+      case 'xp':
+        xp = _int(v, xp);
+        return;
+      case 'maxHp':
+        maxHp = _int(v, maxHp);
+        return;
+      case 'hp':
+        hp = _int(v, hp);
+        return;
+      case 'tempHp':
+        tempHp = _int(v, tempHp);
+        return;
+      case 'speed':
+        speed = _int(v, speed);
+        return;
+      case 'inspiration':
+        inspiration = v == true;
+        return;
+    }
+    final i = id.indexOf(':');
+    if (i < 0) return;
+    final p = id.substring(0, i);
+    final k = id.substring(i + 1);
+    switch (p) {
+      case 'slots':
+        final lvl = int.tryParse(k);
+        if (lvl == null) break;
+        final n = _int(v, 0);
+        if (n <= 0) {
+          slots.remove(lvl);
+          slotsUsed.remove(lvl);
+        } else {
+          slots[lvl] = n;
+          if ((slotsUsed[lvl] ?? 0) > n) slotsUsed[lvl] = n;
+        }
+        break;
+      case 'score':
+        scores[k] = _int(v, scores[k] ?? 10);
+        break;
+      case 'ovr':
+        if (v == null) {
+          overrides.remove(k);
+        } else {
+          overrides[k] = _int(v, 0);
+        }
+        break;
+      case 'saveProf':
+        if (v == true) {
+          saveProf.add(k);
+        } else {
+          saveProf.remove(k);
+        }
+        break;
+      case 'skillProf':
+        final n = _int(v, 0);
+        if (n <= 0) {
+          skillProf.remove(k);
+        } else {
+          skillProf[k] = n > 2 ? 2 : n;
+        }
+        break;
+    }
+  }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'className': className,
+        'subclass': subclass,
+        'race': race,
+        'background': background,
+        'alignment': alignment,
+        'hitDice': hitDice,
+        'acFormula': acFormula,
+        'notes': notes,
+        'lore': lore,
+        'castAbility': castAbility,
+        'slots': {for (final e in slots.entries) '${e.key}': e.value},
+        'slotsUsed': {for (final e in slotsUsed.entries) '${e.key}': e.value},
+        'spells': spells.map((e) => e.toJson()).toList(),
+        'level': level,
+        'xp': xp,
+        'maxHp': maxHp,
+        'hp': hp,
+        'tempHp': tempHp,
+        'speed': speed,
+        'inspiration': inspiration,
+        'scores': scores,
+        'overrides': overrides,
+        'saveProf': saveProf.toList(),
+        'skillProf': skillProf,
+        'items': items.map((e) => e.toJson()).toList(),
+        'traits': traits.map((e) => e.toJson()).toList(),
+      };
+
+  factory Character.fromJson(Map<String, dynamic> j) {
+    Map<String, int> intMap(dynamic v) => v is Map
+        ? {for (final e in v.entries) e.key.toString(): _int(e.value, 0)}
+        : <String, int>{};
+    Map<int, int> levelMap(dynamic v) => {
+          if (v is Map)
+            for (final e in v.entries)
+              if (int.tryParse(e.key.toString()) != null) int.parse(e.key.toString()): _int(e.value, 0),
+        };
+    final scores = intMap(j['scores']);
+    for (final k in abilityKeys) {
+      scores.putIfAbsent(k, () => 10);
+    }
+    return Character(
+      name: _str(j['name']),
+      className: _str(j['className']),
+      subclass: _str(j['subclass']),
+      race: _str(j['race']),
+      background: _str(j['background']),
+      alignment: _str(j['alignment']),
+      hitDice: _str(j['hitDice']),
+      acFormula: _str(j['acFormula']),
+      notes: _str(j['notes']),
+      lore: _str(j['lore']),
+      castAbility: abilityKeys.contains(j['castAbility']) ? j['castAbility'] as String : 'cha',
+      slots: levelMap(j['slots']),
+      slotsUsed: levelMap(j['slotsUsed']),
+      spells: [
+        if (j['spells'] is List)
+          for (final e in j['spells'] as List)
+            SpellEntry.fromJson(Map<String, dynamic>.from(e as Map)),
+      ],
+      level: _int(j['level'], 1),
+      xp: _int(j['xp'], 0),
+      maxHp: _int(j['maxHp'], 10),
+      hp: _int(j['hp'], 10),
+      tempHp: _int(j['tempHp'], 0),
+      speed: _int(j['speed'], 30),
+      inspiration: j['inspiration'] == true,
+      scores: scores,
+      overrides: intMap(j['overrides']),
+      saveProf: {
+        if (j['saveProf'] is List) for (final e in j['saveProf'] as List) e.toString(),
+      },
+      skillProf: intMap(j['skillProf']),
+      items: [
+        if (j['items'] is List)
+          for (final e in j['items'] as List) Item.fromJson(Map<String, dynamic>.from(e as Map)),
+      ],
+      traits: [
+        if (j['traits'] is List)
+          for (final e in j['traits'] as List) Trait.fromJson(Map<String, dynamic>.from(e as Map)),
+      ],
+    );
+  }
+}

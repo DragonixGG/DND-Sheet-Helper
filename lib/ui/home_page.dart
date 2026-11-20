@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+
+import '../i18n/l10n.dart';
+import '../state/app_state.dart';
+import 'combat_tab.dart';
+import 'dice_tab.dart';
+import 'gear_tab.dart';
+import 'history_tab.dart';
+import 'settings_page.dart';
+import 'sheet_tab.dart';
+import 'spells_tab.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = AppScope.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(st.character.name.isEmpty ? 'D&D' : st.character.name),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: L.t('settings'),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsPage()),
+            ),
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _index,
+        children: const [
+          SheetTab(),
+          CombatTab(),
+          SpellsTab(),
+          GearTab(),
+          DiceTab(),
+          HistoryTab(),
+        ],
+      ),
+      floatingActionButton: _index == 2
+          ? FloatingActionButton(
+              tooltip: L.t('add_spell'),
+              onPressed: () => openSpellCatalog(context),
+              child: const Icon(Icons.auto_stories),
+            )
+          : (_index == 3
+              ? FloatingActionButton(
+                  onPressed: () => addItem(context),
+                  child: const Icon(Icons.add),
+                )
+              : null),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.person), label: L.t('tab_sheet')),
+          NavigationDestination(icon: const Icon(Icons.shield), label: L.t('tab_combat')),
+          NavigationDestination(icon: const Icon(Icons.auto_stories), label: L.t('tab_spells')),
+          NavigationDestination(icon: const Icon(Icons.backpack), label: L.t('tab_gear')),
+          NavigationDestination(icon: const Icon(Icons.casino), label: L.t('tab_dice')),
+          NavigationDestination(icon: const Icon(Icons.history), label: L.t('tab_history')),
+        ],
+      ),
+    );
+  }
+}

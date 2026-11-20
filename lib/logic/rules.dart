@@ -1,0 +1,98 @@
+import '../models/character.dart';
+
+int scoreMod(int score) => ((score - 10) / 2).floor();
+
+/// Modificador de atributo: el manual (si existe) manda sobre el calculado.
+int abilityMod(Character c, String k) =>
+    c.overrides['mod:$k'] ?? scoreMod(c.scores[k] ?? 10);
+
+int profBonus(Character c) {
+  final lvl = c.level < 1 ? 1 : c.level;
+  return c.overrides['pb'] ?? (2 + (lvl - 1) ~/ 4);
+}
+
+int saveBonus(Character c, String k) =>
+    c.overrides['save:$k'] ?? abilityMod(c, k) + (c.saveProf.contains(k) ? profBonus(c) : 0);
+
+int skillBonus(Character c, SkillDef s) =>
+    c.overrides['skill:${s.key}'] ??
+    abilityMod(c, s.ability) + profBonus(c) * (c.skillProf[s.key] ?? 0);
+
+/// Ataque de hechizo = competencia + característica de lanzamiento (o valor manual).
+int spellAttackBonus(Character c) =>
+    c.overrides['spellAtk'] ?? profBonus(c) + abilityMod(c, c.castAbility);
+
+/// CD de salvación de hechizo = 8 + competencia + característica (o valor manual).
+int spellSaveDc(Character c) =>
+    c.overrides['spellDc'] ?? 8 + profBonus(c) + abilityMod(c, c.castAbility);
+
+/// Espacios de pacto del Brujo (cantidad, nivel) según el nivel de clase.
+(int, int) warlockPactSlots(int level) {
+  final l = level.clamp(1, 20);
+  final count = l == 1 ? 1 : (l < 11 ? 2 : (l < 17 ? 3 : 4));
+  final slotLevel = l < 3 ? 1 : (l < 5 ? 2 : (l < 7 ? 3 : (l < 9 ? 4 : 5)));
+  return (count, slotLevel);
+}
+
+int initiative(Character c) => c.overrides['init'] ?? abilityMod(c, 'dex');
+
+int passivePerception(Character c) {
+  final perception = skillDefs.firstWhere((s) => s.key == 'perception');
+  return c.overrides['passive'] ?? 10 + skillBonus(c, perception);
+}
+
+int armorClass(Character c) =>
+    c.overrides['ac'] ?? evalFormula(c, c.acFormula) ?? 10 + abilityMod(c, 'dex');
+
+int attackBonus(Character c, Item i) => evalFormula(c, i.attackFormula) ?? 0;
+
+const _tokenAliases = {
+  'STR': 'str',
+  'FUE': 'str',
+  'DEX': 'dex',
+  'DES': 'dex',
+  'CON': 'con',
+  'INT': 'int',
+  'WIS': 'wis',
+  'SAB': 'wis',
+  'CHA': 'cha',
+  'CAR': 'cha',
+};
+
+int? _tokenValue(Character c, String tok) {
+  final ab = _tokenAliases[tok];
+  if (ab != null) return abilityMod(c, ab);
+  if (tok == 'PROF' || tok == 'PB' || tok == 'COMP') return profBonus(c);
+  return null;
+}
+
+/// Evalúa sumas y restas de números y nombres (STR, DEX, ..., PROF). null si no es válida.
+int? evalFormula(Character c, String formula) {
+  final s = formula.toUpperCase().replaceAll(' ', '');
+  if (s.isEmpty) return null;
+  final re = RegExp(r'([+-]?)([A-Z]+|\d+)');
+  var total = 0;
+  var pos = 0;
+  for (final m in re.allMatches(s)) {
+    if (m.start != pos) return null;
+    pos = m.end;
+    final sign = m.group(1) == '-' ? -1 : 1;
+    final tok = m.group(2)!;
+    final v = int.tryParse(tok) ?? _tokenValue(c, tok);
+    if (v == null) return null;
+    total += sign * v;
+  }
+  if (pos != s.length) return null;
+  return total;
+}
+
+/// Sustituye STR, DEX, ..., PROF por su valor dentro de una fórmula de dados.
+String expandTokens(Character c, String formula) {
+  final re = RegExp(r'\b(STR|FUE|DEX|DES|CON|INT|WIS|SAB|CHA|CAR|PROF|PB|COMP)\b',
+      caseSensitive: false);
+  final out = formula.replaceAllMapped(re, (m) {
+    final v = _tokenValue(c, m.group(0)!.toUpperCase());
+    return v == null ? m.group(0)! : '$v';
+  });
+  return out.replaceAll('+-', '-').replaceAll('--', '+');
+}

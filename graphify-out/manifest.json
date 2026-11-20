@@ -1,0 +1,200 @@
+{
+  "analysis_options.yaml": {
+    "mtime": 1795126696.6776595,
+    "seen": 1795126768.7966838,
+    "ast_hash": "884a6f2bb2ac9b69633554289e8e5db8",
+    "semantic_hash": ""
+  },
+  "android/app/build.gradle.kts": {
+    "mtime": 1795126692.7460084,
+    "seen": 1795126768.7966838,
+    "ast_hash": "35aa3d7e12a9633cd71d63b7f856895e",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/kotlin/com/khorath/hoja_dnd/MainActivity.kt": {
+    "mtime": 1795126692.7547762,
+    "seen": 1795126768.7966838,
+    "ast_hash": "b8f25dd8f3966944d11a09f6662df9aa",
+    "semantic_hash": ""
+  },
+  "android/build.gradle.kts": {
+    "mtime": 1795126692.7608204,
+    "seen": 1795126768.7966838,
+    "ast_hash": "803fe22651fbe96ed401eb0b66a492d1",
+    "semantic_hash": ""
+  },
+  "android/settings.gradle.kts": {
+    "mtime": 1795126692.892572,
+    "seen": 1795126768.7966838,
+    "ast_hash": "d9fefeb5e0c2e5bc5687171fc90c836f",
+    "semantic_hash": ""
+  },
+  "lib/i18n/l10n.dart": {
+    "mtime": 1795132899.1926067,
+    "seen": 1795133737.1554885,
+    "ast_hash": "d1c334217cf65fa3b5c002eb3678acd2",
+    "semantic_hash": ""
+  },
+  "lib/logic/dice.dart": {
+    "mtime": 1795132871.4878168,
+    "seen": 1795133737.1554885,
+    "ast_hash": "0a94000b1430d2603f8184209c5b6858",
+    "semantic_hash": ""
+  },
+  "lib/logic/rules.dart": {
+    "mtime": 1795126239.2586715,
+    "seen": 1795126768.7966838,
+    "ast_hash": "21eb04fadb83aa110bb58a4123463b57",
+    "semantic_hash": ""
+  },
+  "lib/main.dart": {
+    "mtime": 1795126397.411445,
+    "seen": 1795126768.7966838,
+    "ast_hash": "75d0b0c7710901fe0a0fb5b1f2932932",
+    "semantic_hash": ""
+  },
+  "lib/models/character.dart": {
+    "mtime": 1795131484.5415688,
+    "seen": 1795131553.4357595,
+    "ast_hash": "8422ee1d5d614640e6114260ff3042fd",
+    "semantic_hash": ""
+  },
+  "lib/state/app_state.dart": {
+    "mtime": 1795132899.0574503,
+    "seen": 1795133737.1554885,
+    "ast_hash": "45a31a1b6e71254f3148765d061207c1",
+    "semantic_hash": ""
+  },
+  "lib/ui/combat_tab.dart": {
+    "mtime": 1795132007.5739443,
+    "seen": 1795133737.1554885,
+    "ast_hash": "99d380fd27fec0ec97913dfe3e5bb3a3",
+    "semantic_hash": ""
+  },
+  "lib/ui/dice_tab.dart": {
+    "mtime": 1795132898.8545258,
+    "seen": 1795133737.1554885,
+    "ast_hash": "c9d9c8d99735f66ebcdd969106175a92",
+    "semantic_hash": ""
+  },
+  "lib/ui/gear_tab.dart": {
+    "mtime": 1795132007.8026836,
+    "seen": 1795133737.1554885,
+    "ast_hash": "a1089e1f6054c6460bee556007fc9061",
+    "semantic_hash": ""
+  },
+  "lib/ui/history_tab.dart": {
+    "mtime": 1795126397.197557,
+    "seen": 1795126768.7966838,
+    "ast_hash": "b172efdee33e412c979351c6d9ff4897",
+    "semantic_hash": ""
+  },
+  "lib/ui/home_page.dart": {
+    "mtime": 1795132007.8825169,
+    "seen": 1795133737.1554885,
+    "ast_hash": "c5ac0f7a8a5df7dc4acb9f16f940dc4b",
+    "semantic_hash": ""
+  },
+  "lib/ui/item_edit_page.dart": {
+    "mtime": 1795131522.8223119,
+    "seen": 1795131553.4357595,
+    "ast_hash": "dcb4e38d9339a2d9351b2558151d85b8",
+    "semantic_hash": ""
+  },
+  "lib/ui/settings_page.dart": {
+    "mtime": 1795132899.1204288,
+    "seen": 1795133737.1554885,
+    "ast_hash": "065cc4c890640dea77d6016b0fffd06e",
+    "semantic_hash": ""
+  },
+  "lib/ui/sheet_tab.dart": {
+    "mtime": 1795132007.404285,
+    "seen": 1795133737.1554885,
+    "ast_hash": "5f0d762de610f30f9be9c69f3a69a797",
+    "semantic_hash": ""
+  },
+  "lib/ui/widgets.dart": {
+    "mtime": 1795132898.71409,
+    "seen": 1795133737.1554885,
+    "ast_hash": "2fb744da0b3fc6c5757e48ad6439ad24",
+    "semantic_hash": ""
+  },
+  "pubspec.yaml": {
+    "mtime": 1795127908.0404713,
+    "seen": 1795128195.576203,
+    "ast_hash": "2d974ec3f6fdb95a66027c41d23d186b",
+    "semantic_hash": ""
+  },
+  "test/rules_test.dart": {
+    "mtime": 1795132899.2595212,
+    "seen": 1795133737.1554885,
+    "ast_hash": "13b6b96ec129b3d391de5acb8aea963c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/estado/SKILL.md": {
+    "mtime": 1795126769.1513343,
+    "seen": 1795128195.576203,
+    "ast_hash": "552c2b3e65c0528d233553714f15915a",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1795133734.1564896,
+    "seen": 1795133737.1554885,
+    "ast_hash": "a0a0edd488e143815312de3c5665b944",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1795126692.908713,
+    "seen": 1795126768.7966838,
+    "ast_hash": "96bd9a39c6af2c3defcced8512684a95",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
+    "mtime": 1794404270.0,
+    "seen": 1795126768.7966838,
+    "ast_hash": "13e9c72ec37fac220397aa819fa1ef2d",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-mdpi/ic_launcher.png": {
+    "mtime": 1794404270.0,
+    "seen": 1795126768.7966838,
+    "ast_hash": "6270344430679711b81476e29878caa7",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+    "mtime": 1794404270.0,
+    "seen": 1795126768.7966838,
+    "ast_hash": "a0a8db5985280b3679d99a820ae2db79",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+    "mtime": 1794404270.0,
+    "seen": 1795126768.7966838,
+    "ast_hash": "afe1b655b9f32da22f9a4301bb8e6ba8",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+    "mtime": 1794404270.0,
+    "seen": 1795126768.7966838,
+    "ast_hash": "57838d52c318faff743130c3fcfae0c6",
+    "semantic_hash": ""
+  },
+  "test/migration_test.dart": {
+    "mtime": 1795131506.8345878,
+    "seen": 1795131553.4357595,
+    "ast_hash": "34b26459ce8b00359409efe057cea8d2",
+    "semantic_hash": ""
+  },
+  "lib/ui/die_widget.dart": {
+    "mtime": 1795132871.55443,
+    "seen": 1795133737.1554885,
+    "ast_hash": "d1dd5bc9b5efe1bfc8f2d3ea75eec32f",
+    "semantic_hash": ""
+  },
+  "test/die_widget_test.dart": {
+    "mtime": 1795132930.6510336,
+    "seen": 1795133737.1554885,
+    "ast_hash": "3c12fc5d44f35e9d3641a14c456553fc",
+    "semantic_hash": ""
+  }
+}

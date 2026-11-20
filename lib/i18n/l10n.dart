@@ -1,0 +1,302 @@
+enum AppLang { en, es, mixed }
+
+/// Textos en inglés y español.
+/// `t` = títulos y etiquetas (en modo mixto salen en inglés).
+/// `d` = descripciones y ayudas (en modo mixto salen en español).
+class L {
+  static AppLang lang = AppLang.mixed;
+
+  static String t(String key) {
+    final v = _s[key];
+    if (v == null) return key;
+    return lang == AppLang.es ? v[1] : v[0];
+  }
+
+  static String d(String key) {
+    final v = _s[key];
+    if (v == null) return key;
+    return lang == AppLang.en ? v[0] : v[1];
+  }
+
+  /// Nombre legible de un campo del historial.
+  static String fieldLabel(String id) {
+    final i = id.indexOf(':');
+    if (i < 0) return t('f_$id');
+    final p = id.substring(0, i);
+    final k = id.substring(i + 1);
+    switch (p) {
+      case 'score':
+        return '${t('ab_$k')} (${t('score')})';
+      case 'ovr':
+        return '${t('manual')}: ${_ovrName(k)}';
+      case 'saveProf':
+        return '${t('saves')}: ${t('ab_$k')}';
+      case 'skillProf':
+        return '${t('sk_$k')} (${t('proficiency')})';
+    }
+    return id;
+  }
+
+  static String _ovrName(String k) {
+    if (k.startsWith('mod:')) return t('ab_${k.substring(4)}');
+    if (k.startsWith('save:')) return '${t('saves')} ${t('ab_${k.substring(5)}')}';
+    if (k.startsWith('skill:')) return t('sk_${k.substring(6)}');
+    return t('f_$k');
+  }
+}
+
+const Map<String, List<String>> _s = {
+  // Pestañas
+  'tab_sheet': ['Sheet', 'Hoja'],
+  'tab_combat': ['Combat', 'Combate'],
+  'tab_gear': ['Gear', 'Equipo'],
+  'tab_dice': ['Dice', 'Dados'],
+  'tab_history': ['History', 'Historial'],
+  // Atributos
+  'ab_str': ['Strength', 'Fuerza'],
+  'ab_dex': ['Dexterity', 'Destreza'],
+  'ab_con': ['Constitution', 'Constitución'],
+  'ab_int': ['Intelligence', 'Inteligencia'],
+  'ab_wis': ['Wisdom', 'Sabiduría'],
+  'ab_cha': ['Charisma', 'Carisma'],
+  'abbr_str': ['STR', 'FUE'],
+  'abbr_dex': ['DEX', 'DES'],
+  'abbr_con': ['CON', 'CON'],
+  'abbr_int': ['INT', 'INT'],
+  'abbr_wis': ['WIS', 'SAB'],
+  'abbr_cha': ['CHA', 'CAR'],
+  // Habilidades
+  'sk_acrobatics': ['Acrobatics', 'Acrobacias'],
+  'sk_animal_handling': ['Animal Handling', 'Trato con animales'],
+  'sk_arcana': ['Arcana', 'Arcanos'],
+  'sk_athletics': ['Athletics', 'Atletismo'],
+  'sk_deception': ['Deception', 'Engaño'],
+  'sk_history': ['History', 'Historia'],
+  'sk_insight': ['Insight', 'Perspicacia'],
+  'sk_intimidation': ['Intimidation', 'Intimidación'],
+  'sk_investigation': ['Investigation', 'Investigación'],
+  'sk_medicine': ['Medicine', 'Medicina'],
+  'sk_nature': ['Nature', 'Naturaleza'],
+  'sk_perception': ['Perception', 'Percepción'],
+  'sk_performance': ['Performance', 'Interpretación'],
+  'sk_persuasion': ['Persuasion', 'Persuasión'],
+  'sk_religion': ['Religion', 'Religión'],
+  'sk_sleight_of_hand': ['Sleight of Hand', 'Juego de manos'],
+  'sk_stealth': ['Stealth', 'Sigilo'],
+  'sk_survival': ['Survival', 'Supervivencia'],
+  // Campos
+  'f_name': ['Name', 'Nombre'],
+  'f_className': ['Class', 'Clase'],
+  'f_subclass': ['Subclass', 'Subclase'],
+  'f_race': ['Race', 'Raza'],
+  'f_background': ['Background', 'Trasfondo'],
+  'f_alignment': ['Alignment', 'Alineamiento'],
+  'f_level': ['Level', 'Nivel'],
+  'f_xp': ['Experience', 'Experiencia'],
+  'f_maxHp': ['Max HP', 'PV máximos'],
+  'f_hp': ['HP', 'PV'],
+  'f_tempHp': ['Temp HP', 'PV temporales'],
+  'f_speed': ['Speed', 'Velocidad'],
+  'f_hitDice': ['Hit Dice', 'Dados de golpe'],
+  'f_acFormula': ['AC formula', 'Fórmula de CA'],
+  'f_notes': ['Notes', 'Notas'],
+  // Hechizos
+  'tab_spells': ['Spells', 'Hechizos'],
+  'spellcasting': ['Spellcasting', 'Lanzamiento'],
+  'cast_ability': ['Casting ability', 'Característica'],
+  'spell_attack': ['Spell attack', 'Ataque de hechizo'],
+  'spell_dc': ['Spell save DC', 'CD de hechizos'],
+  'spell_slots': ['Spell slots', 'Espacios de hechizo'],
+  'slots_hint': [
+    'Tap a slot to spend it, tap a spent one to get it back.',
+    'Toca un espacio para gastarlo; toca uno gastado para recuperarlo.'
+  ],
+  'edit_slots': ['Edit slots', 'Editar espacios'],
+  'slots_level': ['Slots of level', 'Espacios de nivel'],
+  'long_rest': ['Long rest', 'Descanso largo'],
+  'cantrips': ['Cantrips', 'Trucos'],
+  'prepared': ['Prepared', 'Preparados'],
+  'spellbook': ['Spellbook', 'Libro de hechizos'],
+  'no_spells': [
+    'No spells yet. Tap + to browse the catalog or write your own.',
+    'Aún no hay hechizos. Toca + para abrir el catálogo o escribir el tuyo.'
+  ],
+  'add_spell': ['Add spell', 'Añadir hechizo'],
+  'new_spell': ['New spell', 'Hechizo nuevo'],
+  'edit_spell': ['Edit spell', 'Editar hechizo'],
+  'catalog': ['Spell catalog', 'Catálogo de hechizos'],
+  'search': ['Search', 'Buscar'],
+  'any': ['Any', 'Cualquiera'],
+  'f_class': ['Class', 'Clase'],
+  'f_level_short': ['Level', 'Nivel'],
+  'cantrip': ['Cantrip', 'Truco'],
+  'level_n': ['Level', 'Nivel'],
+  'cast_time': ['Casting Time', 'Tiempo de lanzamiento'],
+  'range': ['Range', 'Alcance'],
+  'components': ['Components', 'Componentes'],
+  'duration': ['Duration', 'Duración'],
+  'at_higher': ['At higher levels.', 'A niveles superiores.'],
+  'concentration': ['Concentration', 'Concentración'],
+  'ritual': ['Ritual', 'Ritual'],
+  'remove_spell': ['Remove from sheet', 'Quitar de la hoja'],
+  'already_added': ['Already on your sheet', 'Ya está en tu hoja'],
+  'spell_damage': ['Damage dice', 'Dados de daño'],
+  'spell_material': ['Materials', 'Materiales'],
+  'spell_desc': ['Description', 'Descripción'],
+  'spell_higher': ['At higher levels', 'A niveles superiores'],
+  'spell_name': ['Name', 'Nombre'],
+  'spells_roll': ['Spells', 'Hechizos'],
+  'srd_note': [
+    'Spell text: SRD 5.1 (CC-BY-4.0), in English. You can edit any spell.',
+    'Texto de hechizos: SRD 5.1 (CC-BY-4.0), en inglés. Puedes editar cualquiera.'
+  ],
+  'school_abjuration': ['Abjuration', 'Abjuración'],
+  'school_conjuration': ['Conjuration', 'Conjuración'],
+  'school_divination': ['Divination', 'Adivinación'],
+  'school_enchantment': ['Enchantment', 'Encantamiento'],
+  'school_evocation': ['Evocation', 'Evocación'],
+  'school_illusion': ['Illusion', 'Ilusión'],
+  'school_necromancy': ['Necromancy', 'Nigromancia'],
+  'school_transmutation': ['Transmutation', 'Transmutación'],
+  'class_bard': ['Bard', 'Bardo'],
+  'class_cleric': ['Cleric', 'Clérigo'],
+  'class_druid': ['Druid', 'Druida'],
+  'class_paladin': ['Paladin', 'Paladín'],
+  'class_ranger': ['Ranger', 'Explorador'],
+  'class_sorcerer': ['Sorcerer', 'Hechicero'],
+  'class_warlock': ['Warlock', 'Brujo'],
+  'class_wizard': ['Wizard', 'Mago'],
+  'lore': ['Notebook', 'Libreta'],
+  'lore_hint': [
+    'Write your character\'s lore, story and notes here. It saves automatically.',
+    'Escribe aquí la historia, el lore y los apuntes de tu personaje. Se guarda solo.'
+  ],
+  'f_inspiration': ['Inspiration', 'Inspiración'],
+  'f_ac': ['Armor Class', 'Clase de armadura'],
+  'f_init': ['Initiative', 'Iniciativa'],
+  'f_pb': ['Proficiency bonus', 'Bonificador de competencia'],
+  'f_passive': ['Passive Perception', 'Percepción pasiva'],
+  // Genérico
+  'identity': ['Character', 'Personaje'],
+  'abilities': ['Abilities', 'Atributos'],
+  'saves': ['Saving Throws', 'Tiradas de salvación'],
+  'skills': ['Skills', 'Habilidades'],
+  'score': ['Score', 'Valor'],
+  'manual': ['Manual', 'Manual'],
+  'manual_mod': ['Manual modifier', 'Modificador manual'],
+  'manual_bonus': ['Manual bonus', 'Bonificador manual'],
+  'auto_hint': ['empty = automatic', 'vacío = automático'],
+  'proficiency': ['Proficiency', 'Competencia'],
+  'proficiency_lvl': ['Proficiency (0 none, 1 prof., 2 expertise)', 'Competencia (0 ninguna, 1 competente, 2 pericia)'],
+  'save': ['Save', 'Guardar'],
+  'cancel': ['Cancel', 'Cancelar'],
+  'delete': ['Delete', 'Eliminar'],
+  'add': ['Add', 'Añadir'],
+  'edit': ['Edit', 'Editar'],
+  'ok': ['OK', 'Aceptar'],
+  'reason_title': ['Reason for the change', 'Razón del cambio'],
+  'reason': ['Reason', 'Razón'],
+  'reason_hint': ['Optional. It is saved in the history.', 'Opcional. Se guarda en el historial.'],
+  'undo': ['Undo', 'Deshacer'],
+  'undo_reason': ['Undone from history', 'Deshecho desde el historial'],
+  'added': ['Added', 'Añadido'],
+  'removed': ['Removed', 'Eliminado'],
+  'edited': ['Edited', 'Editado'],
+  'item': ['Item', 'Objeto'],
+  'feature': ['Feature', 'Rasgo'],
+  'attack': ['Attack', 'Ataque'],
+  'attacks': ['Attacks', 'Ataques'],
+  'damage': ['Damage', 'Daño'],
+  'nat20': ['Natural 20!', '¡20 natural!'],
+  'nat1': ['Natural 1', '1 natural'],
+  'nat20_damage': ['Natural 20 damage', 'Daño con 20 natural'],
+  'roll': ['Roll', 'Tirar'],
+  'formula': ['Formula', 'Fórmula'],
+  'formula_hint': ['e.g. 2d6+3 or 1d8+STR', 'ej. 2d6+3 o 1d8+FUE'],
+  'ac_formula_hint': ['e.g. 16 + STR', 'ej. 16 + FUE'],
+  'invalid_formula': ['Invalid formula', 'Fórmula no válida'],
+  'advantage': ['Advantage', 'Ventaja'],
+  'disadvantage': ['Disadvantage', 'Desventaja'],
+  'normal': ['Normal', 'Normal'],
+  'dice_log': ['Roll log', 'Historial de tiradas'],
+  'clear': ['Clear', 'Borrar'],
+  'no_history': ['No changes recorded yet.', 'Aún no hay cambios registrados.'],
+  'no_rolls': ['No rolls yet.', 'Aún no hay tiradas.'],
+  'no_weapons': ['Add a weapon in Gear to see attacks here.', 'Añade un arma en Equipo para ver ataques aquí.'],
+  'no_items': ['No items yet.', 'Aún no hay objetos.'],
+  'no_features': ['No features yet.', 'Aún no hay rasgos.'],
+  'count': ['Dice', 'Dados'],
+  'modifier': ['Modifier', 'Modificador'],
+  'custom_formula': ['Custom formula', 'Fórmula personalizada'],
+  'current': ['Current', 'Actual'],
+  'temp': ['Temp', 'Temp'],
+  'hp_note': ['Tap the numbers to edit max HP and hit dice.', 'Toca los números para editar PV máximos y dados de golpe.'],
+  // Ajustes
+  'settings': ['Settings', 'Ajustes'],
+  'language': ['Language', 'Idioma'],
+  'lang_en': ['English', 'Inglés'],
+  'lang_es': ['Spanish', 'Español'],
+  'lang_mixed': ['Mixed', 'Mixto'],
+  'lang_mixed_d': ['Titles in English, descriptions in Spanish.', 'Títulos en inglés, descripciones en español.'],
+  'log_hp': ['Log HP changes', 'Registrar cambios de PV'],
+  'log_hp_d': ['Also record HP and temp HP changes in the history.', 'Registra también los cambios de PV y PV temporales en el historial.'],
+  'haptics': ['Vibration on rolls', 'Vibración al tirar'],
+  'export': ['Share character file', 'Compartir archivo del personaje'],
+  'export_d': ['Sends a .json file you can import on another phone.', 'Envía un archivo .json que se puede importar en otro móvil.'],
+  'import': ['Import from file', 'Importar desde archivo'],
+  'copy_json': ['Copy as text', 'Copiar como texto'],
+  'paste_json': ['Import from pasted text', 'Importar desde texto pegado'],
+  'import_confirm': ['Replace the current character?', '¿Reemplazar el personaje actual?'],
+  'import_confirm_d': ['The current sheet and its history will be overwritten.', 'Se sobrescribirán la hoja actual y su historial.'],
+  'import_ok': ['Character imported', 'Personaje importado'],
+  'import_fail': ['Invalid file', 'Archivo no válido'],
+  'copied': ['Copied', 'Copiado'],
+  'paste_here': ['Paste the character JSON here', 'Pega aquí el JSON del personaje'],
+  // Objetos
+  'item_new': ['New item', 'Nuevo objeto'],
+  'item_edit': ['Edit item', 'Editar objeto'],
+  'kind': ['Type', 'Tipo'],
+  'k_weapon': ['Weapon', 'Arma'],
+  'k_armor': ['Armor', 'Armadura'],
+  'k_gear': ['Gear', 'Equipo'],
+  'k_magic': ['Magic item', 'Objeto mágico'],
+  'k_other': ['Other', 'Otro'],
+  'quantity': ['Quantity', 'Cantidad'],
+  'description': ['Description', 'Descripción'],
+  'damage_formula': ['Damage formula', 'Fórmula de daño'],
+  'attack_formula': ['Attack formula', 'Fórmula de ataque'],
+  'attack_hint': ['e.g. CHA + PROF', 'ej. CAR + COMP'],
+  'nat20_field': ['Fixed damage on natural 20 (optional)', 'Daño fijo con 20 natural (opcional)'],
+  'special_notes': ['Special rules', 'Reglas especiales'],
+  'equipped': ['Equipped', 'Equipado'],
+  'features': ['Features', 'Rasgos'],
+  'items': ['Items', 'Objetos'],
+  'name_required': ['Name is required', 'El nombre es obligatorio'],
+  // Tiradas y modo edición
+  'edit_mode': ['Edit mode', 'Modo edición'],
+  'edit_mode_on': ['Edit mode: tap a value to change it.', 'Modo edición: toca un valor para cambiarlo.'],
+  'edit_mode_exit': ['Done', 'Listo'],
+  'roll_hint': [
+    'Tap a value with 🎲 to roll a d20. To change values, tap ✏️ in the top bar.',
+    'Toca un valor con 🎲 para tirar un d20. Para cambiar valores, toca ✏️ en la barra de arriba.'
+  ],
+  'close': ['Close', 'Cerrar'],
+  'roll_again': ['Roll again', 'Tirar otra vez'],
+  'rolled': ['Rolled', 'Tirada'],
+  'animations': ['Dice roll animation', 'Animación de dados'],
+  'animations_d': ['The die spins before showing the result.', 'El dado gira antes de mostrar el resultado.'],
+  'quick_rolls': ['Quick rolls', 'Tiradas rápidas'],
+  'free_dice': ['Free dice', 'Dados libres'],
+  'save_short': ['save', 'salv.'],
+  'mode_hint': [
+    'Advantage or disadvantage applies to every d20 roll on this tab.',
+    'La ventaja o desventaja se aplica a todas las tiradas de d20 de esta pestaña.'
+  ],
+  'add_weapon': ['Add weapon', 'Añadir arma'],
+  'weapon_new': ['New weapon', 'Nueva arma'],
+  'tap_to_edit': ['Tap to edit. Rolls are in the Dice tab.', 'Toca para editar. Las tiradas están en la pestaña Dados.'],
+  'migr_weapons': [
+    'Correction: weapons attack with Strength and add it to damage.',
+    'Corrección: las armas atacan con Fuerza y la suman al daño.'
+  ],
+};
