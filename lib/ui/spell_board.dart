@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../i18n/l10n.dart';
+import '../i18n/spell_view.dart';
 import '../models/spell.dart';
 import '../state/app_state.dart';
 import 'spell_card.dart';
@@ -129,7 +130,7 @@ class SpellMiniCard extends StatelessWidget {
           Expanded(
             child: Center(
               child: Text(
-                s.name.toUpperCase(),
+                spellName(s).toUpperCase(),
                 textAlign: TextAlign.center,
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
@@ -348,7 +349,7 @@ class _SlotSection extends StatelessWidget {
                   backgroundColor: schoolColor(e.spell!.school),
                   child: Text('${e.spell!.level}', style: const TextStyle(color: Colors.white, fontSize: 13)),
                 ),
-                title: Text(e.spell!.name),
+                title: Text(spellName(e.spell!)),
                 subtitle: Text(L.t('school_${e.spell!.school}')),
                 onTap: () => Navigator.pop(ctx, e.id),
               ),

@@ -104,8 +104,14 @@ class Upcast {
     this.damage = '',
     this.extraDice = '',
     this.count = 1,
+    this.extraCount = 0,
+    this.extraTargets = 0,
+    this.projectiles = 0,
     this.note = '',
   });
+
+  /// Total de proyectiles al lanzarlo así (Magic Missile con espacio 3: 5 dardos).
+  final int projectiles;
 
   /// Nivel del espacio usado y cuántos "pasos" por encima de la base.
   final int slot, steps;
@@ -118,6 +124,9 @@ class Upcast {
 
   /// Proyectiles/ataques (Scorching Ray, Magic Missile); 1 si no aplica.
   final int count;
+
+  /// Proyectiles de más (Scorching Ray +1 rayo) y objetivos de más (Bless +1 criatura).
+  final int extraCount, extraTargets;
 
   /// Frase del texto que describe la mejora (vacía si no hay mejora a este espacio).
   final String note;
@@ -170,7 +179,31 @@ Upcast upcastSpell(Spell s, int slot) {
     if (m != null && int.parse(m.group(1)!) == baseCount && int.parse(m.group(3)!) == baseCount) {
       dmg = '${count}d${m.group(2)} + $count';
     }
-    return Upcast(slot: slot, steps: steps, damage: dmg, count: isAttackSpell(s) ? count : 1, note: note);
+    return Upcast(
+        slot: slot,
+        steps: steps,
+        damage: dmg,
+        count: isAttackSpell(s) ? count : 1,
+        extraCount: steps,
+        projectiles: count,
+        note: note);
+  }
+
+  // Más objetivos: "you can target one additional creature for each slot level above 1st".
+  final targets = RegExp(
+          r'\b(one|two|three|four|\d+)\s+additional\s+(?:willing\s+)?(creature|target|humanoid|beast|undead)s?\b',
+          caseSensitive: false)
+      .firstMatch(h);
+  if (targets != null && !RegExp(r'\d+d\d+').hasMatch(h)) {
+    final g = targets.group(1)!.toLowerCase();
+    final per = int.tryParse(g) ?? _numberWords[g] ?? 1;
+    return Upcast(
+        slot: slot,
+        steps: steps,
+        damage: s.damage,
+        count: _baseCount(s),
+        extraTargets: per * steps,
+        note: note);
   }
 
   // Dados extra de daño o curación: "increases by 2d4", "an extra 1d6", "additional 1d8".
@@ -260,18 +293,28 @@ String altDamage(Character c, Spell s) {
 /// Vacío si no es un truco o el personaje aún no llega al nivel 5.
 String cantripLevelNote(Character c, Spell s) {
   if (s.level != 0) return '';
-  final l = c.level;
+  return cantripNoteIn(s.higher.isNotEmpty ? s.higher : s.desc, c.level);
+}
+
+/// Igual que [cantripLevelNote] pero sobre un texto dado. Con [es] busca "nivel 5"
+/// en un texto en español (traducciones de fábrica del SRD).
+String cantripNoteIn(String text, int level, {bool es = false}) {
+  final l = level;
   final t = l >= 17 ? 17 : (l >= 11 ? 11 : (l >= 5 ? 5 : 0));
-  if (t == 0) return '';
-  final text = s.higher.isNotEmpty ? s.higher : s.desc;
-  final mark = RegExp('\\b${t}th level', caseSensitive: false);
+  if (t == 0 || text.isEmpty) return '';
+  final mark = es
+      ? RegExp('\\bnivel $t\\b', caseSensitive: false)
+      : RegExp('\\b${t}th level', caseSensitive: false);
+  final anyLevel = es
+      ? RegExp(r'\bnivel \d+\b', caseSensitive: false)
+      : RegExp(r'\b\d+th level', caseSensitive: false);
   final sentences = text.split(RegExp(r'(?<=\.)\s+'));
   for (final sentence in sentences) {
     if (!mark.hasMatch(sentence)) continue;
     // Si la frase habla de varios niveles, nos quedamos con el trozo de este nivel.
-    final levels = RegExp(r'\b\d+th level', caseSensitive: false).allMatches(sentence).length;
+    final levels = anyLevel.allMatches(sentence).length;
     if (levels > 1) {
-      for (final part in sentence.split(RegExp(r':\s*|,\s*(?:and\s+)?|\s+and\s+'))) {
+      for (final part in sentence.split(RegExp(r':\s*|,\s*(?:and\s+|y\s+)?|\s+and\s+|\s+y\s+'))) {
         if (mark.hasMatch(part)) return _tidy(part);
       }
     }

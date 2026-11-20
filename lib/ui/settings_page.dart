@@ -13,6 +13,46 @@ import '../state/app_state.dart';
 const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
 const gitSha = String.fromEnvironment('GIT_SHA');
 
+void _snack(BuildContext context, String msg) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+/// Importa un personaje desde un archivo; se añade como personaje nuevo.
+Future<void> importCharacterFile(BuildContext context) async {
+  final st = AppScope.of(context);
+  final files = await FilePicker.pickFiles();
+  final path = files.isEmpty ? null : files.first.path;
+  if (path == null || !context.mounted) return;
+  final text = await File(path).readAsString();
+  if (!context.mounted) return;
+  final ok = st.importJson(text);
+  if (context.mounted) _snack(context, ok ? L.t('import_ok') : L.t('import_fail'));
+}
+
+/// Importa un personaje pegando el JSON; se añade como personaje nuevo.
+Future<void> importCharacterPasted(BuildContext context) async {
+  final st = AppScope.of(context);
+  final ctl = TextEditingController();
+  final text = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(L.t('paste_json')),
+      content: TextField(
+        controller: ctl,
+        minLines: 4,
+        maxLines: 10,
+        decoration: InputDecoration(hintText: L.d('paste_here')),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(L.t('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: Text(L.t('ok'))),
+      ],
+    ),
+  );
+  if (text == null || text.trim().isEmpty || !context.mounted) return;
+  final ok = st.importJson(text);
+  if (context.mounted) _snack(context, ok ? L.t('import_ok') : L.t('import_fail'));
+}
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -25,61 +65,6 @@ class SettingsPage extends StatelessWidget {
     await SharePlus.instance.share(
       ShareParams(files: [XFile(f.path)], text: '${st.character.name}.dnd.json'),
     );
-  }
-
-  Future<bool> _confirmReplace(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(L.t('import_confirm')),
-        content: Text(L.d('import_confirm_d')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(L.t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(L.t('ok'))),
-        ],
-      ),
-    );
-    return ok == true;
-  }
-
-  void _snack(BuildContext context, String msg) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-
-  Future<void> _importFile(BuildContext context) async {
-    final st = AppScope.of(context);
-    final files = await FilePicker.pickFiles();
-    final path = files.isEmpty ? null : files.first.path;
-    if (path == null || !context.mounted) return;
-    final text = await File(path).readAsString();
-    if (!context.mounted) return;
-    if (!await _confirmReplace(context)) return;
-    final ok = st.importJson(text);
-    if (context.mounted) _snack(context, ok ? L.t('import_ok') : L.t('import_fail'));
-  }
-
-  Future<void> _importPasted(BuildContext context) async {
-    final st = AppScope.of(context);
-    final ctl = TextEditingController();
-    final text = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(L.t('paste_json')),
-        content: TextField(
-          controller: ctl,
-          minLines: 4,
-          maxLines: 10,
-          decoration: InputDecoration(hintText: L.d('paste_here')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(L.t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: Text(L.t('ok'))),
-        ],
-      ),
-    );
-    if (text == null || text.trim().isEmpty || !context.mounted) return;
-    if (!await _confirmReplace(context)) return;
-    final ok = st.importJson(text);
-    if (context.mounted) _snack(context, ok ? L.t('import_ok') : L.t('import_fail'));
   }
 
   @override
@@ -104,7 +89,7 @@ class SettingsPage extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(L.d('lang_mixed_d'), style: Theme.of(context).textTheme.bodySmall),
+            child: Text(L.d('lang_${s.lang.name}_d'), style: Theme.of(context).textTheme.bodySmall),
           ),
           const Divider(height: 32),
           SwitchListTile(
@@ -128,6 +113,8 @@ class SettingsPage extends StatelessWidget {
             onChanged: (v) => st.updateSettings(haptics: v),
           ),
           const Divider(height: 32),
+          // Exportar solo si hay un personaje (en la pantalla de inicio no hay ninguno).
+          if (st.hasCharacter)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.ios_share),
@@ -139,8 +126,9 @@ class SettingsPage extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.file_open),
             title: Text(L.t('import')),
-            onTap: () => _importFile(context),
+            onTap: () => importCharacterFile(context),
           ),
+          if (st.hasCharacter)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.copy),
@@ -154,7 +142,7 @@ class SettingsPage extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.paste),
             title: Text(L.t('paste_json')),
-            onTap: () => _importPasted(context),
+            onTap: () => importCharacterPasted(context),
           ),
           const Divider(),
           ListTile(

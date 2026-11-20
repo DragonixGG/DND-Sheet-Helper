@@ -46,6 +46,22 @@ class L {
 }
 
 const Map<String, List<String>> _s = {
+  // Personajes (varios por móvil)
+  'characters': ['Characters', 'Personajes'],
+  'welcome': ['Welcome', 'Bienvenido'],
+  'welcome_d': [
+    'There are no characters yet. Create one or import a file someone shared with you.',
+    'Todavía no hay personajes. Crea uno o importa un archivo que te hayan compartido.'
+  ],
+  'blank_sheet': ['Blank sheet', 'Hoja en blanco'],
+  'blank_sheet_d': ['Fill everything in by hand.', 'Lo rellenas todo a mano.'],
+  'new_character': ['New character', 'Personaje nuevo'],
+  'unnamed': ['Unnamed', 'Sin nombre'],
+  'delete_character': ['Delete character', 'Borrar personaje'],
+  'delete_character_d': [
+    'The sheet, its history and its rolls will be deleted from this phone. Export it first if you want a copy. This cannot be undone.',
+    'Se borrarán de este móvil la hoja, su historial y sus tiradas. Expórtala antes si quieres una copia. No se puede deshacer.'
+  ],
   // Pestañas
   'tab_sheet': ['Sheet', 'Hoja'],
   'tab_combat': ['Combat', 'Combate'],
@@ -156,6 +172,23 @@ const Map<String, List<String>> _s = {
   'beam': ['Beam', 'Rayo'],
   'beams': ['beams', 'rayos'],
   'cast_slot': ['Level %s slot', 'Espacio de nivel %s'],
+  'up_targets': ['+%s targets', '+%s objetivos'],
+  'up_target': ['+1 target', '+1 objetivo'],
+  'up_projectiles': ['+%s (total %t)', '+%s (en total %t)'],
+  'tr_working': ['Translating automatically…', 'Traduciendo automáticamente…'],
+  'tr_failed': [
+    'Could not translate (the Spanish model downloads once, with internet). Showing the English text.',
+    'No se pudo traducir (el modelo de español se descarga una vez, con internet). Se muestra el texto en inglés.'
+  ],
+  'tr_auto': [
+    'Automatic translation. You can correct it by editing the spell.',
+    'Traducción automática. Puedes corregirla editando el hechizo.'
+  ],
+  'tr_section': ['Spanish translation', 'Traducción al español'],
+  'tr_section_d': [
+    'What you write here is shown in Spanish and Mixed modes. Effects by level are always calculated from the English text.',
+    'Lo que escribas aquí se muestra en los modos Español y Mixto. Los efectos por nivel se calculan siempre con el texto en inglés.'
+  ],
   'scaled_at': ['scaled to level', 'escalado a nivel'],
   'srd_note': [
     'Spell text: SRD 5.1 (CC-BY-4.0), in English. You can edit any spell.',
@@ -290,6 +323,8 @@ const Map<String, List<String>> _s = {
   'lang_es': ['Spanish', 'Español'],
   'lang_mixed': ['Mixed', 'Mixto'],
   'lang_mixed_d': ['Titles in English, descriptions in Spanish.', 'Títulos en inglés, descripciones en español.'],
+  'lang_en_d': ['Everything in English.', 'Todo en inglés.'],
+  'lang_es_d': ['Everything in Spanish.', 'Todo en español.'],
   'log_hp': ['Log HP changes', 'Registrar cambios de PV'],
   'log_hp_d': ['Also record HP and temp HP changes in the history.', 'Registra también los cambios de PV y PV temporales en el historial.'],
   'haptics': ['Vibration on rolls', 'Vibración al tirar'],

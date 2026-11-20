@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/translator.dart';
 import '../i18n/l10n.dart';
+import '../i18n/spell_view.dart';
 import '../models/spell.dart';
 
 /// Color del borde por escuela (formato de Tarjetas_de_hechizos.pdf).
@@ -88,9 +90,19 @@ class SpellCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Se redibuja cuando llega una traducción automática.
+    return ListenableBuilder(
+      listenable: AutoTranslator.instance,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final s = spell;
+    final v = spellView(s);
+    // Lo que falta se traduce solo al abrir la carta (y se guarda).
+    if (v.translating) AutoTranslator.instance.request(v.missing);
     final color = schoolColor(s.school);
-    final comps = s.material.isEmpty ? s.components : '${s.components} (${s.material})';
     const serif = 'serif';
 
     Widget cell(String title, String value) => Expanded(
@@ -126,10 +138,19 @@ class SpellCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    s.name.toUpperCase(),
-                    style: const TextStyle(
-                        fontFamily: serif, fontSize: 21, fontWeight: FontWeight.bold, color: _ink),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        v.name.toUpperCase(),
+                        style: const TextStyle(
+                            fontFamily: serif, fontSize: 21, fontWeight: FontWeight.bold, color: _ink),
+                      ),
+                      // En español, el nombre original debajo (para buscarlo y hablar con el grupo).
+                      if (v.nameEn.isNotEmpty)
+                        Text(v.nameEn,
+                            style: const TextStyle(fontFamily: serif, fontSize: 13, fontStyle: FontStyle.italic)),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -148,11 +169,11 @@ class SpellCard extends StatelessWidget {
             Text(spellSubtitle(s),
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color, letterSpacing: 0.8)),
             Divider(color: color.withAlpha(120), height: 14),
-            Row(children: [cell(L.t('cast_time'), s.castTime), cell(L.t('range'), s.range)]),
-            Row(children: [cell(L.t('components'), comps), cell(L.t('duration'), s.duration)]),
+            Row(children: [cell(L.t('cast_time'), v.castTime), cell(L.t('range'), v.range)]),
+            Row(children: [cell(L.t('components'), v.components), cell(L.t('duration'), v.duration)]),
             Divider(color: color.withAlpha(120), height: 14),
-            Text(s.desc, style: const TextStyle(fontSize: 13.5, height: 1.35)),
-            if (s.higher.isNotEmpty)
+            Text(v.desc, style: const TextStyle(fontSize: 13.5, height: 1.35)),
+            if (v.higher.isNotEmpty)
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 10),
@@ -163,7 +184,7 @@ class SpellCard extends StatelessWidget {
                     TextSpan(
                         text: '${L.t('at_higher')} ',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
-                    TextSpan(text: s.higher),
+                    TextSpan(text: v.higher),
                   ]),
                   style: const TextStyle(fontSize: 12.5, height: 1.3),
                 ),
@@ -179,6 +200,20 @@ class SpellCard extends StatelessWidget {
               ].where((e) => e.isNotEmpty).join('  ·  '),
               style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic),
             ),
+            // Aviso de traducción automática o pendiente (se puede corregir editando el hechizo).
+            if (v.translating || v.origin == TrOrigin.auto)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  v.translating
+                      ? (AutoTranslator.instance.lastError.isNotEmpty &&
+                              v.missing.every((t) => !AutoTranslator.instance.isPending(t))
+                          ? L.d('tr_failed')
+                          : L.d('tr_working'))
+                      : L.d('tr_auto'),
+                  style: TextStyle(fontSize: 10.5, color: color, fontStyle: FontStyle.italic),
+                ),
+              ),
           ],
         ),
       ),

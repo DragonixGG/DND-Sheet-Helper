@@ -5,6 +5,52 @@ import 'package:flutter/services.dart';
 
 String _s(dynamic v) => v is String ? v : '';
 
+/// Origen de una traducción, de más a menos prioridad.
+enum TrOrigin { manual, srd, auto }
+
+/// Traducción al español de los textos de un hechizo. El texto en inglés del hechizo
+/// no se toca: la lógica (espacio superior, escalado, salvaciones...) siempre lo usa.
+class SpellEs {
+  SpellEs({
+    this.name = '',
+    this.desc = '',
+    this.higher = '',
+    this.material = '',
+    this.castTime = '',
+    this.range = '',
+    this.duration = '',
+    this.origin = TrOrigin.auto,
+  });
+
+  String name, desc, higher, material, castTime, range, duration;
+  TrOrigin origin;
+
+  bool get isEmpty => name.isEmpty && desc.isEmpty && higher.isEmpty;
+
+  factory SpellEs.fromJson(Map<String, dynamic> j, {TrOrigin? origin}) => SpellEs(
+        name: _s(j['n']),
+        desc: _s(j['x']),
+        higher: _s(j['h']),
+        material: _s(j['m']),
+        castTime: _s(j['t']),
+        range: _s(j['r']),
+        duration: _s(j['d']),
+        origin: origin ??
+            TrOrigin.values.firstWhere((e) => e.name == j['o'], orElse: () => TrOrigin.auto),
+      );
+
+  Map<String, dynamic> toJson() => {
+        if (name.isNotEmpty) 'n': name,
+        if (desc.isNotEmpty) 'x': desc,
+        if (higher.isNotEmpty) 'h': higher,
+        if (material.isNotEmpty) 'm': material,
+        if (castTime.isNotEmpty) 't': castTime,
+        if (range.isNotEmpty) 'r': range,
+        if (duration.isNotEmpty) 'd': duration,
+        'o': origin.name,
+      };
+}
+
 /// Hechizo (del catálogo SRD o escrito a mano). Texto del SRD 5.1, CC-BY-4.0.
 class Spell {
   Spell({
@@ -24,9 +70,13 @@ class Spell {
     this.classes = const [],
     this.damage = '',
     this.source = '',
+    this.es,
   });
 
   final String id;
+
+  /// Traducción corregida a mano (se guarda con el hechizo, en la hoja).
+  SpellEs? es;
 
   /// Libro de origen (pie de la carta). Vacío = SRD 5.1.
   String source;
@@ -60,6 +110,7 @@ class Spell {
         ],
         damage: _s(j['dm']),
         source: _s(j['src']),
+        es: j['es'] is Map ? SpellEs.fromJson(Map<String, dynamic>.from(j['es'] as Map)) : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -79,6 +130,7 @@ class Spell {
         'cl': classes,
         'dm': damage,
         if (source.isNotEmpty) 'src': source,
+        if (es != null) 'es': es!.toJson(),
       };
 }
 
@@ -124,6 +176,38 @@ class SpellCatalog {
     all.sort((a, b) => a.level != b.level ? a.level.compareTo(b.level) : a.name.compareTo(b.name));
     byId = {for (final s in all) s.id: s};
   }
+}
+
+/// Traducciones de fábrica del SRD en `assets/spells_srd_es.json` ({id: {n, x, h, m}}).
+/// Un hechizo de wikidot que también esté en el SRD usa esta traducción (se busca por nombre).
+class SpellCatalogEs {
+  static Map<String, SpellEs> byId = {};
+  static Map<String, SpellEs> _byName = {};
+
+  static Future<void> load() async {
+    try {
+      setFromJson(await rootBundle.loadString('assets/spells_srd_es.json'));
+    } catch (e) {
+      debugPrint('No se pudieron cargar las traducciones del SRD: $e');
+    }
+  }
+
+  static void setFromJson(String text) {
+    final j = Map<String, dynamic>.from(jsonDecode(text) as Map);
+    byId = {
+      for (final e in j.entries)
+        e.key: SpellEs.fromJson(Map<String, dynamic>.from(e.value as Map), origin: TrOrigin.srd),
+    };
+    _byName = {
+      for (final e in byId.entries)
+        if (SpellCatalog.byId[e.key] != null) normName(SpellCatalog.byId[e.key]!.name): e.value,
+    };
+  }
+
+  /// Traducción de fábrica de un hechizo: por id del SRD o, si viene de otra fuente, por nombre.
+  static SpellEs? of(Spell s) => byId[s.id] ?? _byName[normName(s.name)];
+
+  static String normName(String n) => n.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 }
 
 /// Clases con hechizos en el SRD (clave en inglés).

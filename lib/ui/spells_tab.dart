@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/l10n.dart';
+import '../i18n/spell_view.dart';
 import '../logic/rules.dart';
 import '../models/character.dart';
 import '../models/spell.dart';
@@ -218,7 +219,7 @@ class _SpellTile extends StatelessWidget {
             Expanded(
               child: ListTile(
                 dense: true,
-                title: Text(s.name),
+                title: Text(spellName(s)),
                 subtitle: Text(
                   [
                     spellLevelLabel(s),

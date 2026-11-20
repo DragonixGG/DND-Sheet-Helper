@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/translator.dart';
 import '../i18n/l10n.dart';
+import '../i18n/spell_view.dart';
 import '../models/character.dart';
 import '../models/spell.dart';
 import '../state/app_state.dart';
@@ -23,6 +25,9 @@ class _SpellFormPageState extends State<SpellFormPage> {
   late bool _conc, _ritual;
   late Set<String> _classes;
 
+  /// Traducción al español mostrada al abrir (para saber si el usuario la cambió).
+  late final Map<String, String> _esStart;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +49,19 @@ class _SpellFormPageState extends State<SpellFormPage> {
       'higher': TextEditingController(text: _base.higher),
       'dmg': TextEditingController(text: _base.damage),
     };
+    // Traducción actual (manual, de fábrica o automática) para corregirla a mano.
+    final tr = spellTranslation(_base);
+    String cur(String en, String? own) =>
+        (own != null && own.isNotEmpty) ? own : (AutoTranslator.instance.cached(en) ?? '');
+    _esStart = {
+      'es_name': cur(_base.name, tr?.name),
+      'es_mat': cur(_base.material, tr?.material),
+      'es_desc': cur(_base.desc, tr?.desc),
+      'es_higher': cur(_base.higher, tr?.higher),
+    };
+    for (final e in _esStart.entries) {
+      _c[e.key] = TextEditingController(text: e.value);
+    }
   }
 
   @override
@@ -85,7 +103,19 @@ class _SpellFormPageState extends State<SpellFormPage> {
       higher: _c['higher']!.text.trim(),
       classes: _classes.toList(),
       damage: _c['dmg']!.text.trim(),
+      es: _base.es,
     );
+    // Si cambió la traducción, pasa a ser manual (gana a la de fábrica y a la automática).
+    final esChanged = _esStart.entries.any((e) => _c[e.key]!.text.trim() != e.value.trim());
+    if (esChanged) {
+      spell.es = SpellEs(
+        name: _c['es_name']!.text.trim(),
+        material: _c['es_mat']!.text.trim(),
+        desc: _c['es_desc']!.text.trim(),
+        higher: _c['es_higher']!.text.trim(),
+        origin: TrOrigin.manual,
+      );
+    }
     final e = widget.entry;
     if (e != null) {
       e.custom = spell;
@@ -175,6 +205,13 @@ class _SpellFormPageState extends State<SpellFormPage> {
                 ),
             ],
           ),
+          const Divider(height: 32),
+          Text(L.t('tr_section'), style: Theme.of(context).textTheme.titleMedium),
+          Text(L.d('tr_section_d'), style: Theme.of(context).textTheme.bodySmall),
+          _field('es_name', L.t('spell_name')),
+          _field('es_mat', L.t('spell_material')),
+          _field('es_desc', L.t('spell_desc'), lines: 6),
+          _field('es_higher', L.t('spell_higher'), lines: 3),
           const SizedBox(height: 24),
         ],
       ),

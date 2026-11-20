@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/wikidot.dart';
 import '../i18n/l10n.dart';
+import '../i18n/spell_view.dart';
 import '../models/spell.dart';
 import '../state/app_state.dart';
 import 'spell_card.dart';
@@ -197,7 +198,9 @@ class _SpellCatalogPageState extends State<SpellCatalogPage> {
         if ((_class == null ||
                 (_wiki ? (_classSlugs?.contains(it.slug) ?? true) : it.classes.contains(_class))) &&
             (_level == null || it.level == _level) &&
-            (q.isEmpty || it.name.toLowerCase().contains(q)))
+            (q.isEmpty ||
+                it.name.toLowerCase().contains(q) ||
+                spellView(Spell(id: it.id, name: it.name)).name.toLowerCase().contains(q)))
           it,
     ];
     final classes = _wiki ? wikidotClasses : spellClasses;
@@ -309,7 +312,7 @@ class _SpellCatalogPageState extends State<SpellCatalogPage> {
                     backgroundColor: schoolColor(it.school),
                     child: Text('${it.level}', style: const TextStyle(color: Colors.white, fontSize: 13)),
                   ),
-                  title: Text(it.name),
+                  title: Text(spellName(Spell(id: it.id, name: it.name))),
                   subtitle: Text('${L.t('school_${it.school}')} · ${it.castTime}'
                       '${cached ? '  ·  ✓ offline' : ''}'),
                   trailing: has

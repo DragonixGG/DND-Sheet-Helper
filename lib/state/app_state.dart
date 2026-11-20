@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../data/translator.dart';
 import '../data/wikidot.dart';
 import '../i18n/l10n.dart';
 import '../logic/dice.dart';
@@ -48,21 +49,79 @@ class Settings {
       );
 }
 
+/// Un personaje con su historial de cambios y su historial de tiradas.
+class Profile {
+  Profile(this.character, {List<ChangeEntry>? history, List<RollResult>? rolls})
+      : history = history ?? [],
+        rolls = rolls ?? [];
+  Character character;
+  List<ChangeEntry> history;
+  List<RollResult> rolls;
+
+  Map<String, dynamic> toJson() => {
+        'character': character.toJson(),
+        'history': history.map((e) => e.toJson()).toList(),
+        'rolls': rolls.map((e) => e.toJson()).toList(),
+      };
+
+  factory Profile.fromJson(Map<String, dynamic> j) => Profile(
+        Character.fromJson(Map<String, dynamic>.from(j['character'] as Map)),
+        history: _entries(j['history']),
+        rolls: _rolls(j['rolls']),
+      );
+}
+
+List<ChangeEntry> _entries(dynamic v) => [
+      if (v is List)
+        for (final e in v) ChangeEntry.fromJson(Map<String, dynamic>.from(e as Map)),
+    ];
+
+List<RollResult> _rolls(dynamic v) => [
+      if (v is List)
+        for (final e in v) RollResult.fromJson(Map<String, dynamic>.from(e as Map)),
+    ];
+
 class AppState extends ChangeNotifier {
-  Character character = Character.khorath();
-  List<ChangeEntry> history = [];
-  List<RollResult> rolls = [];
+  AppState() {
+    // Cuando llega una traducción automática se redibuja lo que muestra hechizos.
+    AutoTranslator.instance.addListener(notifyListeners);
+  }
+
+  /// Todos los personajes guardados en este móvil. Una instalación nueva empieza vacía.
+  List<Profile> profiles = [];
+  int _current = 0;
   Settings settings = Settings();
   File? _file;
 
+  bool get hasCharacter => profiles.isNotEmpty;
+  int get currentIndex => _current;
+
+  Profile get _p {
+    if (profiles.isEmpty) profiles.add(Profile(Character()));
+    if (_current >= profiles.length) _current = 0;
+    return profiles[_current];
+  }
+
+  /// Personaje activo (y su historial y tiradas): el resto de la app trabaja solo con este.
+  Character get character => _p.character;
+  set character(Character c) => _p.character = c;
+  List<ChangeEntry> get history => _p.history;
+  set history(List<ChangeEntry> h) => _p.history = h;
+  List<RollResult> get rolls => _p.rolls;
+  set rolls(List<RollResult> r) => _p.rolls = r;
+
   // ---------- Persistencia ----------
 
-  /// Versión del formato guardado. Subirla al añadir una migración en [_migrate].
-  static const dataVersion = 4;
+  /// Versión del formato guardado. Subirla al añadir una migración en [migrate].
+  /// v5: lista de personajes (antes había uno solo).
+  /// v6: los hechizos guardados pueden llevar su traducción ('es'); los anteriores siguen igual.
+  static const dataVersion = 6;
 
   Future<void> load() async {
     await SpellCatalog.load();
+    await SpellCatalogEs.load();
     await Wikidot.instance.loadCache();
+    await AutoTranslator.instance.loadCache();
     var from = dataVersion; // instalación nueva: nada que migrar
     try {
       final dir = await getApplicationDocumentsDirectory();
@@ -71,24 +130,40 @@ class AppState extends ChangeNotifier {
         final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
         from = j['dataVersion'] is int ? j['dataVersion'] as int : 1;
         settings = Settings.fromJson(Map<String, dynamic>.from(j['settings'] as Map? ?? {}));
-        character = Character.fromJson(Map<String, dynamic>.from(j['character'] as Map));
-        history = _entries(j['history']);
-        rolls = [
-          if (j['rolls'] is List)
-            for (final e in j['rolls'] as List)
-              RollResult.fromJson(Map<String, dynamic>.from(e as Map)),
-        ];
+        loadSaved(j);
       }
     } catch (e) {
       debugPrint('No se pudo cargar: $e');
+      // Se guarda una copia del archivo antes de que el siguiente guardado lo sobrescriba.
+      try {
+        if (_file != null && await _file!.exists()) await _file!.copy('${_file!.path}.bak');
+      } catch (_) {}
     }
     L.lang = settings.lang;
     if (from < dataVersion) migrate(from);
   }
 
+  /// Lee el archivo guardado. Hasta la v4 había un solo personaje ('character');
+  /// desde la v5 una lista ('profiles'). El personaje antiguo pasa a ser el primero.
+  @visibleForTesting
+  void loadSaved(Map<String, dynamic> j) {
+    if (j['profiles'] is List) {
+      profiles = [
+        for (final p in j['profiles'] as List) Profile.fromJson(Map<String, dynamic>.from(p as Map)),
+      ];
+      final cur = j['current'];
+      _current = cur is int && cur >= 0 && cur < profiles.length ? cur : 0;
+    } else if (j['character'] is Map) {
+      profiles = [Profile.fromJson(j)];
+      _current = 0;
+    }
+  }
+
   /// Corrige datos guardados por versiones anteriores. Cada cambio queda en el historial.
   @visibleForTesting
   void migrate(int from) {
+    // v1-v4 tenían un solo personaje: las correcciones solo se aplican a él.
+    if (!hasCharacter) return;
     if (from < 2) {
       // v1 suponía que las armas atacaban con Carisma; el usuario usa Fuerza.
       for (final i in List.of(character.items)) {
@@ -117,25 +192,22 @@ class AppState extends ChangeNotifier {
       character.cantripSlots = cantrips;
       character.preparedSlots = known;
     }
+    // v6 (traducción por hechizo): no hay nada que convertir; un hechizo sin 'es'
+    // usa la traducción de fábrica o la automática.
     _changed();
   }
 
-  List<ChangeEntry> _entries(dynamic v) => [
-        if (v is List)
-          for (final e in v) ChangeEntry.fromJson(Map<String, dynamic>.from(e as Map)),
-      ];
-
-  Map<String, dynamic> _toJson() => {
+  @visibleForTesting
+  Map<String, dynamic> toSaveJson() => {
         'dataVersion': dataVersion,
         'settings': settings.toJson(),
-        'character': character.toJson(),
-        'history': history.map((e) => e.toJson()).toList(),
-        'rolls': rolls.map((e) => e.toJson()).toList(),
+        'current': _current,
+        'profiles': profiles.map((e) => e.toJson()).toList(),
       };
 
   Future<void> _save() async {
     try {
-      await _file?.writeAsString(jsonEncode(_toJson()));
+      await _file?.writeAsString(jsonEncode(toSaveJson()));
     } catch (e) {
       debugPrint('No se pudo guardar: $e');
     }
@@ -144,6 +216,30 @@ class AppState extends ChangeNotifier {
   void _changed() {
     _save();
     notifyListeners();
+  }
+
+  // ---------- Personajes ----------
+
+  void switchTo(int i) {
+    if (i < 0 || i >= profiles.length || i == _current) return;
+    _current = i;
+    _changed();
+  }
+
+  /// Añade un personaje (en blanco o hecho con el creador) y lo deja activo.
+  void addCharacter(Character c) {
+    profiles.add(Profile(c));
+    _current = profiles.length - 1;
+    _changed();
+  }
+
+  /// Borra un personaje con su historial. Si no queda ninguno, se vuelve a la pantalla de inicio.
+  void deleteCharacter(int i) {
+    if (i < 0 || i >= profiles.length) return;
+    profiles.removeAt(i);
+    if (i < _current) _current--;
+    if (_current >= profiles.length) _current = profiles.isEmpty ? 0 : profiles.length - 1;
+    _changed();
   }
 
   // ---------- Ajustes ----------
@@ -383,13 +479,14 @@ class AppState extends ChangeNotifier {
         'history': history.map((e) => e.toJson()).toList(),
       });
 
+  /// Importa un personaje como uno nuevo de la lista (no sustituye a ninguno).
   bool importJson(String text) {
     try {
       final j = Map<String, dynamic>.from(jsonDecode(text) as Map);
       final charJson = j.containsKey('character') ? j['character'] : j;
       final c = Character.fromJson(Map<String, dynamic>.from(charJson as Map));
-      character = c;
-      history = j.containsKey('character') ? _entries(j['history']) : [];
+      profiles.add(Profile(c, history: j.containsKey('character') ? _entries(j['history']) : []));
+      _current = profiles.length - 1;
       _changed();
       return true;
     } catch (_) {

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'data/mlkit_engine.dart';
+import 'data/translator.dart';
 import 'state/app_state.dart';
 import 'ui/home_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Traducción automática de hechizos sin traducción de fábrica (wikidot, propios).
+  AutoTranslator.instance.engine = mlKitEngine();
   final state = AppState();
   await state.load();
   runApp(DndApp(state: state));

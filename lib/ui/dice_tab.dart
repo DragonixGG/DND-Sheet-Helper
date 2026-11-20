@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/l10n.dart';
+import '../i18n/spell_view.dart';
 import '../logic/dice.dart';
 import '../logic/rules.dart';
 import '../models/character.dart';
@@ -275,13 +276,33 @@ class _SpellRollCardState extends State<_SpellRollCard> {
     final attack = isAttackSpell(s);
     final bonus = spellAttackBonus(c);
     final slotLabel = L.t('cast_slot').replaceAll('%s', '$slot');
-    final note = cantrip
-        ? cantripLevelNote(c, s)
-        : !up.improved
-            ? ''
-            : up.extraDice.isNotEmpty && s.damage.isNotEmpty
-                ? '${L.t('damage')} +${up.extraDice} (${s.damage} → ${up.damage})'
-                : up.note;
+    final name = spellName(s);
+    // Las notas se calculan siempre con el texto en inglés; luego se muestran en el idioma elegido:
+    // casos conocidos con frases de la app, el resto con la traducción de fábrica o la automática.
+    final tr = spellTranslation(s);
+    final ownTr = L.lang != AppLang.en && tr != null && tr.origin != TrOrigin.auto;
+    String note;
+    if (cantrip) {
+      final en = cantripLevelNote(c, s);
+      final es = ownTr && en.isNotEmpty
+          ? cantripNoteIn(tr.higher.isNotEmpty ? tr.higher : tr.desc, c.level, es: true)
+          : '';
+      note = es.isNotEmpty ? es : noteText(en);
+    } else if (!up.improved) {
+      note = '';
+    } else if (up.extraDice.isNotEmpty && s.damage.isNotEmpty) {
+      note = '${L.t('damage')} +${up.extraDice} (${s.damage} → ${up.damage})';
+    } else if (up.extraTargets > 0) {
+      note = up.extraTargets == 1
+          ? L.t('up_target')
+          : L.t('up_targets').replaceAll('%s', '${up.extraTargets}');
+    } else if (up.extraCount > 0) {
+      note = L.t('up_projectiles')
+          .replaceAll('%s', '${up.extraCount}')
+          .replaceAll('%t', '${up.projectiles}');
+    } else {
+      note = ownTr && tr.higher.isNotEmpty ? tr.higher : noteText(up.note);
+    }
     final noteHead = cantrip ? '${L.t('level_n')} ${c.level}' : slotLabel;
     final save = spellSaveAbility(s);
     final alt = cantrip ? altDamage(c, s) : upcastFormula(altDamage(c, s), up);
@@ -289,7 +310,7 @@ class _SpellRollCardState extends State<_SpellRollCard> {
 
     // Un solo botón tira todos los rayos a la vez (cada uno con su d20 y su daño).
     void rollAttack() {
-      final label = '${s.name} (${L.t('attack')})';
+      final label = '$name (${L.t('attack')})';
       showRolls(
         context,
         label,
@@ -299,7 +320,7 @@ class _SpellRollCardState extends State<_SpellRollCard> {
     }
 
     void rollDamage(String formula, {String extra = ''}) {
-      final label = '${s.name} (${L.t('damage')}${extra.isEmpty ? '' : ', $extra'})';
+      final label = '$name (${L.t('damage')}${extra.isEmpty ? '' : ', $extra'})';
       showRolls(
         context,
         label,
@@ -334,7 +355,7 @@ class _SpellRollCardState extends State<_SpellRollCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(s.name, style: Theme.of(context).textTheme.titleMedium),
+                        Text(name, style: Theme.of(context).textTheme.titleMedium),
                         Text(
                           [
                             spellLevelLabel(s),

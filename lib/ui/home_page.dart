@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n/l10n.dart';
 import '../state/app_state.dart';
+import 'characters.dart';
 import 'combat_tab.dart';
 import 'dice_tab.dart';
 import 'gear_tab.dart';
@@ -23,10 +24,32 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
+    // Instalación nueva o sin personajes: pantalla de inicio.
+    if (!st.hasCharacter) return const WelcomePage();
     return Scaffold(
       appBar: AppBar(
-        title: Text(st.character.name.isEmpty ? 'D&D' : st.character.name),
+        // Tocar el nombre abre la lista de personajes.
+        title: InkWell(
+          onTap: () => showCharacterPicker(context),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  st.character.name.isEmpty ? L.t('unnamed') : st.character.name,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.arrow_drop_down),
+            ],
+          ),
+        ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.people),
+            tooltip: L.t('characters'),
+            onPressed: () => showCharacterPicker(context),
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: L.t('settings'),
@@ -37,7 +60,9 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
+      // La clave hace que las pestañas se reconstruyan al cambiar de personaje.
       body: IndexedStack(
+        key: ObjectKey(st.character),
         index: _index,
         children: const [
           SheetTab(),

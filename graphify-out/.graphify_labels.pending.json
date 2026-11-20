@@ -7,7 +7,7 @@
   "5": "dice.dart",
   "6": "rules.dart",
   "7": "settings_page.dart",
-  "8": "home_page.dart",
+  "8": "characters.dart",
   "9": "pubspec.yaml",
   "10": "dice_tab.dart",
   "11": "AGENTS.md: Hoja de personaje D&D digital (Android, Flutter)",
@@ -21,7 +21,7 @@
   "19": "settings.gradle.kts",
   "20": "die_widget.dart",
   "21": "history_tab.dart",
-  "22": "main.dart",
+  "22": "spell_es.dart",
   "23": "combat_tab.dart",
   "24": "State",
   "25": "package:flutter/material.dart",
@@ -32,7 +32,10 @@
   "30": "spells_tab.dart",
   "31": "StatelessWidget",
   "32": "AppState",
-  "33": "migrate",
+  "33": "@visibleForTesting",
   "34": "build.ps1",
-  "35": "gear_tab.dart"
+  "35": "gear_tab.dart",
+  "36": "spell_view.dart",
+  "37": "translator.dart",
+  "38": "mlkit_engine.dart"
 }
