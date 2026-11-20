@@ -67,6 +67,165 @@ String _scaleDice(String formula, int tier) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Lanzar con un espacio superior ("At Higher Levels")
+// ---------------------------------------------------------------------------
+
+/// Niveles de espacio con los que el personaje puede lanzar el hechizo (los que
+/// tiene en la hoja, del nivel del hechizo hacia arriba). Trucos: [0].
+/// Si no tiene ninguno apuntado, el propio nivel del hechizo.
+List<int> castSlotOptions(Character c, Spell s) {
+  if (s.level == 0) return const [0];
+  final opts = [
+    for (final e in c.slots.entries)
+      if (e.value > 0 && e.key >= s.level) e.key,
+  ]..sort();
+  return opts.isEmpty ? [s.level] : opts;
+}
+
+/// Espacio por defecto: el más bajo que sirva (el Brujo solo tiene los de pacto).
+int defaultCastSlot(Character c, Spell s) => castSlotOptions(c, s).first;
+
+const _numberWords = {
+  'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
+  'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
+};
+
+/// Qué gana un hechizo al lanzarlo con un espacio de nivel [slot], leído del texto
+/// "At Higher Levels". Sirve para cualquier hechizo, sin casos especiales:
+/// - "the damage increases by 2d4 for each slot level above 2nd" → dados extra.
+/// - "for every two slot levels above" → un aumento cada dos niveles.
+/// - "one additional ray / one more dart for each slot level above" → más proyectiles.
+/// - Otros efectos (objetivos, duración, curación...) → solo la nota con el texto.
+class Upcast {
+  const Upcast({
+    this.slot = 0,
+    this.steps = 0,
+    this.damage = '',
+    this.extraDice = '',
+    this.count = 1,
+    this.note = '',
+  });
+
+  /// Nivel del espacio usado y cuántos "pasos" por encima de la base.
+  final int slot, steps;
+
+  /// Daño ya escalado (vacío si el hechizo no tiene daño).
+  final String damage;
+
+  /// Dados que se añaden (ej. "2d4"), vacío si el aumento no es de daño.
+  final String extraDice;
+
+  /// Proyectiles/ataques (Scorching Ray, Magic Missile); 1 si no aplica.
+  final int count;
+
+  /// Frase del texto que describe la mejora (vacía si no hay mejora a este espacio).
+  final String note;
+
+  bool get improved => steps > 0;
+}
+
+Upcast upcastSpell(Spell s, int slot) {
+  if (s.level == 0 || slot <= s.level) {
+    return Upcast(slot: slot, damage: s.damage, count: _baseCount(s));
+  }
+  final text = s.higher.isNotEmpty ? s.higher : _higherFromDesc(s.desc);
+  if (text.isEmpty) return Upcast(slot: slot, damage: s.damage, count: _baseCount(s));
+  // Arreglos de erratas frecuentes en los textos ("1dl0").
+  final h = text.replaceAllMapped(RegExp(r'(\d)dl0'), (m) => '${m.group(1)}d10');
+  final lower = h.toLowerCase();
+
+  // Nivel desde el que se cuenta: "above 2nd", "beyond the fifth"... (por defecto, el del hechizo).
+  var base = s.level;
+  final above = RegExp(r'(?:above|beyond)\s+(?:the\s+)?(\d+|first|second|third|fourth|fifth|sixth|seventh|eighth)',
+          caseSensitive: false)
+      .firstMatch(h);
+  if (above != null) {
+    const ord = {
+      'first': 1, 'second': 2, 'third': 3, 'fourth': 4,
+      'fifth': 5, 'sixth': 6, 'seventh': 7, 'eighth': 8,
+    };
+    final g = above.group(1)!.toLowerCase();
+    base = int.tryParse(g) ?? ord[g] ?? base;
+  }
+  var steps = slot - base;
+  if (steps <= 0) return Upcast(slot: slot, damage: s.damage, count: _baseCount(s));
+  if (lower.contains('every two slot levels') || lower.contains('every two levels')) {
+    steps = steps ~/ 2;
+  }
+  final note = _tidy(h.replaceFirst(RegExp(r'^\s*at higher levels\.?\s*', caseSensitive: false), ''));
+  if (steps <= 0) return Upcast(slot: slot, damage: s.damage, count: _baseCount(s));
+
+  // Más proyectiles: "one additional ray", "one more dart", "one additional bolt/beam".
+  final proj = RegExp(r'\b(?:one|1)\s+(?:additional|more)\s+(ray|dart|beam|bolt|missile)',
+          caseSensitive: false)
+      .firstMatch(h);
+  if (proj != null) {
+    final baseCount = _baseCount(s);
+    final count = baseCount + steps;
+    var dmg = s.damage;
+    // Si el daño apuntado es el total de todos los proyectiles (Magic Missile "3d4 + 3"),
+    // se recalcula para el nuevo número; si es por proyectil (Scorching Ray 2d6), se deja.
+    final m = RegExp(r'^(\d+)d(\d+)\s*\+\s*(\d+)$').firstMatch(dmg.trim());
+    if (m != null && int.parse(m.group(1)!) == baseCount && int.parse(m.group(3)!) == baseCount) {
+      dmg = '${count}d${m.group(2)} + $count';
+    }
+    return Upcast(slot: slot, steps: steps, damage: dmg, count: isAttackSpell(s) ? count : 1, note: note);
+  }
+
+  // Dados extra de daño o curación: "increases by 2d4", "an extra 1d6", "additional 1d8".
+  final dice = RegExp(r'(?:increases? by|extra|additional)\s+(\d+)d(\d+)', caseSensitive: false)
+      .firstMatch(h);
+  if (dice != null) {
+    final n = int.parse(dice.group(1)!) * steps;
+    final sides = dice.group(2)!;
+    final extra = '${n}d$sides';
+    return Upcast(
+      slot: slot,
+      steps: steps,
+      damage: s.damage.isEmpty ? '' : _addDice(s.damage, n, sides),
+      extraDice: extra,
+      count: _baseCount(s),
+      note: note,
+    );
+  }
+  return Upcast(slot: slot, steps: steps, damage: s.damage, count: _baseCount(s), note: note);
+}
+
+/// Aplica el mismo aumento de dados a otra fórmula del hechizo (daño alternativo).
+String upcastFormula(String formula, Upcast u) {
+  final m = RegExp(r'^(\d+)d(\d+)$').firstMatch(u.extraDice);
+  if (formula.isEmpty || m == null) return formula;
+  return _addDice(formula, int.parse(m.group(1)!), m.group(2)!);
+}
+
+/// Suma n dados de [sides] caras: si el primer término usa el mismo dado se juntan
+/// (4d4 + 2d4 → 6d4); si no, se añaden al final (8d6 + 1d8).
+String _addDice(String formula, int n, String sides) {
+  final first = RegExp(r'(\d*)d(\d+)', caseSensitive: false).firstMatch(formula);
+  if (first != null && first.group(2) == sides) {
+    final total = (int.tryParse(first.group(1)!) ?? 1) + n;
+    return formula.replaceRange(first.start, first.end, '${total}d$sides');
+  }
+  return '$formula + ${n}d$sides';
+}
+
+/// Proyectiles de base del texto ("three rays", "three glowing darts"); 1 si no hay.
+int _baseCount(Spell s) {
+  final m = RegExp(r'\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:\w+\s+)?(rays|darts|beams|bolts|missiles)\b',
+          caseSensitive: false)
+      .firstMatch(s.desc);
+  if (m == null) return 1;
+  final g = m.group(1)!.toLowerCase();
+  return int.tryParse(g) ?? _numberWords[g] ?? 1;
+}
+
+/// Algunos textos traen "At Higher Levels" dentro de la descripción.
+String _higherFromDesc(String desc) {
+  final i = desc.toLowerCase().indexOf('at higher levels');
+  return i < 0 ? '' : desc.substring(i);
+}
+
 const _abilityNames = {
   'strength': 'str',
   'dexterity': 'dex',

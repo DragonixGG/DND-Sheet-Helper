@@ -155,6 +155,7 @@ const Map<String, List<String>> _s = {
   'see_card': ['See card', 'Ver carta'],
   'beam': ['Beam', 'Rayo'],
   'beams': ['beams', 'rayos'],
+  'cast_slot': ['Level %s slot', 'Espacio de nivel %s'],
   'scaled_at': ['scaled to level', 'escalado a nivel'],
   'srd_note': [
     'Spell text: SRD 5.1 (CC-BY-4.0), in English. You can edit any spell.',
