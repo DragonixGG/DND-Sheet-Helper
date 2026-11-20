@@ -6,8 +6,8 @@ import '../models/character.dart';
 import '../models/spell.dart';
 import '../state/app_state.dart';
 import 'spell_card.dart';
+import 'spell_board.dart';
 import 'spell_catalog_page.dart';
-import 'spell_form_page.dart';
 import 'widgets.dart';
 
 /// Abre el catálogo para añadir hechizos (lo usa el botón + de la barra).
@@ -50,9 +50,19 @@ class SpellsTab extends StatelessWidget {
     final book = entries.where((e) => e.spell!.level > 0 && !e.prepared).toList();
     final slotLevels = [for (var i = 1; i <= 9; i++) if ((c.slots[i] ?? 0) > 0) i];
 
+    final cards = st.settings.spellCards;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(value: true, icon: const Icon(Icons.style), label: Text(L.t('view_cards'))),
+            ButtonSegment(value: false, icon: const Icon(Icons.list), label: Text(L.t('view_list'))),
+          ],
+          selected: {cards},
+          onSelectionChanged: (s) => st.updateSettings(spellCards: s.first),
+        ),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
@@ -111,20 +121,21 @@ class SpellsTab extends StatelessWidget {
           Text(L.d('slots_hint'), style: Theme.of(context).textTheme.bodySmall),
         ],
 
-        if (entries.isEmpty)
+        if (cards) const SpellBoard(),
+        if (!cards && entries.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(L.d('no_spells'), textAlign: TextAlign.center),
           ),
-        if (cantrips.isNotEmpty) ...[
+        if (!cards && cantrips.isNotEmpty) ...[
           SectionTitle('${L.t('cantrips')} (${cantrips.length})'),
           for (final e in cantrips) _SpellTile(e),
         ],
-        if (prepared.isNotEmpty) ...[
+        if (!cards && prepared.isNotEmpty) ...[
           SectionTitle('${L.t('prepared')} (${prepared.length})'),
           for (final e in prepared) _SpellTile(e),
         ],
-        if (book.isNotEmpty) ...[
+        if (!cards && book.isNotEmpty) ...[
           SectionTitle('${L.t('spellbook')} (${book.length})'),
           for (final e in book) _SpellTile(e),
         ],
@@ -216,7 +227,7 @@ class _SpellTile extends StatelessWidget {
                     if (s.ritual) 'R',
                   ].join(' · '),
                 ),
-                onTap: () => _openCard(context, st),
+                onTap: () => openSpellEntry(context, e),
                 trailing: s.level == 0
                     ? null
                     : Tooltip(
@@ -234,32 +245,4 @@ class _SpellTile extends StatelessWidget {
     );
   }
 
-  void _openCard(BuildContext context, AppState st) {
-    final s = e.spell!;
-    showSpellDialog(
-      context,
-      s,
-      actions: [
-        TextButton.icon(
-          icon: const Icon(Icons.delete_outline),
-          label: Text(L.t('remove_spell')),
-          onPressed: () {
-            st.removeSpell(e.id);
-            Navigator.pop(context);
-          },
-        ),
-        TextButton.icon(
-          icon: const Icon(Icons.edit),
-          label: Text(L.t('edit_spell')),
-          onPressed: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => SpellFormPage(entry: e)),
-            );
-          },
-        ),
-      ],
-    );
-  }
 }

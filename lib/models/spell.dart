@@ -23,9 +23,13 @@ class Spell {
     this.higher = '',
     this.classes = const [],
     this.damage = '',
+    this.source = '',
   });
 
   final String id;
+
+  /// Libro de origen (pie de la carta). Vacío = SRD 5.1.
+  String source;
   String name;
   int level; // 0 = truco
   String school; // clave en inglés: evocation, abjuration...
@@ -55,6 +59,7 @@ class Spell {
           if (j['cl'] is List) for (final e in j['cl'] as List) e.toString(),
         ],
         damage: _s(j['dm']),
+        source: _s(j['src']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -73,6 +78,7 @@ class Spell {
         'h': higher,
         'cl': classes,
         'dm': damage,
+        if (source.isNotEmpty) 'src': source,
       };
 }
 

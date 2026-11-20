@@ -170,7 +170,13 @@ class SpellCard extends StatelessWidget {
               ),
             const SizedBox(height: 10),
             Text(
-              s.classes.map((c) => L.t('class_$c')).join(', '),
+              [
+                s.classes.map((c) => L.t('class_$c')).join(', '),
+                if (s.source.isNotEmpty)
+                  s.source
+                else if (SpellCatalog.byId.containsKey(s.id))
+                  'SRD 5.1',
+              ].where((e) => e.isNotEmpty).join('  ·  '),
               style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic),
             ),
           ],

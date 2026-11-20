@@ -167,6 +167,8 @@ class Character {
     List<Trait>? traits,
     this.lore = '',
     this.castAbility = 'cha',
+    this.cantripSlots = 0,
+    this.preparedSlots = 0,
     Map<int, int>? slots,
     Map<int, int>? slotsUsed,
     List<SpellEntry>? spells,
@@ -188,6 +190,10 @@ class Character {
   /// Magia: característica de lanzamiento, espacios máximos y gastados por nivel (1-9)
   /// y la lista de hechizos (preparados o solo en el libro).
   String castAbility;
+
+  /// Huecos con forma de carta (vista de cartas): trucos y hechizos preparados.
+  /// 0 = sin límite fijado (se muestra siempre un hueco libre de más).
+  int cantripSlots, preparedSlots;
   Map<int, int> slots;
   Map<int, int> slotsUsed;
   List<SpellEntry> spells;
@@ -220,6 +226,8 @@ class Character {
         // Fuerza +6 (objeto del DM); Destreza y Sabiduría siempre +0.
         overrides: {'mod:str': 6, 'mod:dex': 0, 'mod:wis': 0},
         castAbility: 'cha',
+        cantripSlots: 3, // Brujo nivel 5: 3 trucos y 6 hechizos conocidos
+        preparedSlots: 6,
         slots: {3: 2}, // Brujo nivel 5: 2 espacios de pacto de nivel 3
         saveProf: {'wis', 'cha'},
         skillProf: {'arcana': 1, 'deception': 1, 'stealth': 1, 'survival': 1},
@@ -285,6 +293,10 @@ class Character {
         return lore;
       case 'castAbility':
         return castAbility;
+      case 'cantripSlots':
+        return cantripSlots;
+      case 'preparedSlots':
+        return preparedSlots;
       case 'level':
         return level;
       case 'xp':
@@ -353,6 +365,12 @@ class Character {
         return;
       case 'castAbility':
         if (abilityKeys.contains(v)) castAbility = v as String;
+        return;
+      case 'cantripSlots':
+        cantripSlots = _int(v, 0).clamp(0, 30);
+        return;
+      case 'preparedSlots':
+        preparedSlots = _int(v, 0).clamp(0, 60);
         return;
       case 'level':
         level = _int(v, level);
@@ -433,6 +451,8 @@ class Character {
         'notes': notes,
         'lore': lore,
         'castAbility': castAbility,
+        'cantripSlots': cantripSlots,
+        'preparedSlots': preparedSlots,
         'slots': {for (final e in slots.entries) '${e.key}': e.value},
         'slotsUsed': {for (final e in slotsUsed.entries) '${e.key}': e.value},
         'spells': spells.map((e) => e.toJson()).toList(),
@@ -476,6 +496,8 @@ class Character {
       notes: _str(j['notes']),
       lore: _str(j['lore']),
       castAbility: abilityKeys.contains(j['castAbility']) ? j['castAbility'] as String : 'cha',
+      cantripSlots: _int(j['cantripSlots'], 0),
+      preparedSlots: _int(j['preparedSlots'], 0),
       slots: levelMap(j['slots']),
       slotsUsed: levelMap(j['slotsUsed']),
       spells: [

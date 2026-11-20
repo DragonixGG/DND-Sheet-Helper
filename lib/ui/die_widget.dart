@@ -362,7 +362,8 @@ class _RollingDieState extends State<RollingDie> with SingleTickerProviderStateM
             ..rotateX(tiltX)
             ..rotateY(tiltY)
             ..rotateZ(spin)
-            ..scale(1 + settle + 0.08 * bounce);
+            ..scaleByDouble(1 + settle + 0.08 * bounce, 1 + settle + 0.08 * bounce,
+                1 + settle + 0.08 * bounce, 1);
           return Stack(
             alignment: Alignment.center,
             children: [

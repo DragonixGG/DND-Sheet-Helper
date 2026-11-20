@@ -158,6 +158,47 @@ const Map<String, List<String>> _s = {
   'school_illusion': ['Illusion', 'Ilusión'],
   'school_necromancy': ['Necromancy', 'Nigromancia'],
   'school_transmutation': ['Transmutation', 'Transmutación'],
+  'class_artificer': ['Artificer', 'Artífice'],
+  'wd_error': ['Could not reach wikidot', 'No se pudo conectar con wikidot'],
+  'wd_done': ['Spells downloaded', 'Hechizos descargados'],
+  'wd_import': ['Import from wikidot', 'Importar de wikidot'],
+  'wd_name_or_link': ['Spell name or link', 'Nombre o enlace del hechizo'],
+  'wd_refresh': ['Update list from wikidot', 'Actualizar lista de wikidot'],
+  'wd_get_all': ['All 2014 spells', 'Todos los hechizos de 2014'],
+  'wd_get_all_hint': [
+    'Download the full list from dnd5e.wikidot.com (needs internet once).',
+    'Descarga la lista completa de dnd5e.wikidot.com (necesita internet una vez).'
+  ],
+  'wd_download': ['Download', 'Descargar'],
+  'wd_note': [
+    'List from dnd5e.wikidot.com. Each spell downloads when you open it and then works offline',
+    'Lista de dnd5e.wikidot.com. Cada hechizo se descarga al abrirlo y luego funciona sin conexión'
+  ],
+  'added_to_grimoire': ['added to your grimoire', 'añadido a tu grimorio'],
+  'view_cards': ['Cards', 'Cartas'],
+  'view_list': ['List', 'Lista'],
+  'grimoire': ['Grimoire', 'Grimorio'],
+  'grimoire_hint': [
+    'Long-press a card and drag it to a slot to prepare it. Drag it back here to unprepare.',
+    'Mantén pulsada una carta y arrástrala a un hueco para prepararla. Arrástrala aquí para quitarla.'
+  ],
+  'hand': ['Prepared spells', 'Hechizos preparados'],
+  'card_slots': ['Card slots', 'Huecos de carta'],
+  'cantrip_slots': ['Cantrip slots', 'Huecos de trucos'],
+  'prepared_slots': ['Spell slots (cards)', 'Huecos de hechizos'],
+  'empty_grimoire': [
+    'Your grimoire is empty. Open the catalog to add spells.',
+    'Tu grimorio está vacío. Abre el catálogo para añadir hechizos.'
+  ],
+  'prepare': ['Prepare', 'Preparar'],
+  'unprepare': ['Unprepare', 'Quitar de preparados'],
+  'pick_spell': ['Choose a spell', 'Elige un hechizo'],
+  'only_cantrips': ['Only cantrips go here.', 'Aquí solo van trucos.'],
+  'no_cantrips_here': [
+    'Cantrips go in the cantrip slots.',
+    'Los trucos van en los huecos de trucos.'
+  ],
+  'slots_full': ['No free slots', 'No quedan huecos libres'],
   'class_bard': ['Bard', 'Bardo'],
   'class_cleric': ['Cleric', 'Clérigo'],
   'class_druid': ['Druid', 'Druida'],

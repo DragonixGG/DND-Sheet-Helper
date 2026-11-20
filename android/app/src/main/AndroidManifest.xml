@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Para importar hechizos (y más adelante clases y especies) de dnd5e.wikidot.com -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="hoja_dnd"
         android:name="${applicationName}"

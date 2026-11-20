@@ -34,6 +34,14 @@ int spellSaveDc(Character c) =>
   return (count, slotLevel);
 }
 
+/// Trucos y hechizos conocidos del Brujo (PHB 2014) según el nivel.
+(int, int) warlockKnown(int level) {
+  const spells = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15];
+  final l = level.clamp(1, 20);
+  final cantrips = l < 4 ? 2 : (l < 10 ? 3 : 4);
+  return (cantrips, spells[l - 1]);
+}
+
 int initiative(Character c) => c.overrides['init'] ?? abilityMod(c, 'dex');
 
 int passivePerception(Character c) {

@@ -106,7 +106,7 @@ class _DiceTabState extends State<DiceTab> {
         SectionTitle(L.t('spells_roll')),
         _chips([(L.t('spell_attack'), spellAttackBonus(c))]),
         for (final e in c.spells)
-          if (e.spell != null && e.spell!.damage.isNotEmpty && (e.prepared || e.spell!.level == 0))
+          if (e.spell != null && e.spell!.damage.isNotEmpty && e.prepared)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,

@@ -1,0 +1,347 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/spell.dart';
+
+/// Lector de dnd5e.wikidot.com (contenido 2014). Nada se empaqueta en la app:
+/// el móvil descarga las páginas cuando el usuario lo pide y las guarda en una caché local.
+const wikidotBase = 'https://dnd5e.wikidot.com';
+
+/// Clases con lista de hechizos en wikidot.
+const wikidotClasses = [
+  'artificer',
+  'bard',
+  'cleric',
+  'druid',
+  'paladin',
+  'ranger',
+  'sorcerer',
+  'warlock',
+  'wizard',
+];
+
+/// Fila de la lista de hechizos (sin descripción: esa se baja al abrir la carta).
+class WikiSpellRow {
+  WikiSpellRow({
+    required this.slug,
+    required this.name,
+    required this.level,
+    required this.school,
+    this.castTime = '',
+    this.range = '',
+    this.duration = '',
+    this.components = '',
+  });
+
+  final String slug, name, school, castTime, range, duration, components;
+  final int level;
+
+  Map<String, dynamic> toJson() => {
+        'slug': slug,
+        'n': name,
+        'l': level,
+        's': school,
+        't': castTime,
+        'r': range,
+        'd': duration,
+        'c': components,
+      };
+
+  factory WikiSpellRow.fromJson(Map<String, dynamic> j) => WikiSpellRow(
+        slug: j['slug'] as String,
+        name: j['n'] as String,
+        level: (j['l'] as num).toInt(),
+        school: j['s'] as String,
+        castTime: (j['t'] ?? '') as String,
+        range: (j['r'] ?? '') as String,
+        duration: (j['d'] ?? '') as String,
+        components: (j['c'] ?? '') as String,
+      );
+}
+
+/// Quita etiquetas HTML y decodifica entidades básicas.
+String htmlToText(String html) {
+  // Los saltos de línea del HTML no cuentan: solo las etiquetas marcan párrafos.
+  var s = html
+      .replaceAll(RegExp(r'\s*\n\s*'), ' ')
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '\n• ')
+      .replaceAll(RegExp(r'</tr>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</(p|ul|ol|table|h\d)>', caseSensitive: false), '\n\n')
+      .replaceAll(RegExp(r'</t[dh]>', caseSensitive: false), ' | ')
+      .replaceAll(RegExp(r'<[^>]+>'), '');
+  const entities = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+    '&#039;': "'",
+    '&nbsp;': ' ',
+    '&rsquo;': '’',
+    '&lsquo;': '‘',
+    '&ldquo;': '“',
+    '&rdquo;': '”',
+    '&mdash;': '—',
+    '&ndash;': '–',
+    '&times;': '×',
+  };
+  entities.forEach((k, v) => s = s.replaceAll(k, v));
+  s = s.replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m.group(1)!)));
+  s = s
+      .replaceAll(RegExp(r'[ \t]+'), ' ')
+      .replaceAll(RegExp(r' *\n *'), '\n')
+      .replaceAll(RegExp(r' \|\s*$', multiLine: true), '');
+  return s.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+}
+
+String _clean(String html) => htmlToText(html).replaceAll('\n', ' ').trim();
+
+String _normSchool(String s) {
+  final w = s.toLowerCase().trim().split(RegExp(r'[\s(]')).first;
+  return spellSchools.contains(w) ? w : 'evocation';
+}
+
+/// Lee las tablas por nivel de `/spells` o `/spells:<clase>`.
+List<WikiSpellRow> parseSpellList(String html) {
+  final out = <WikiSpellRow>[];
+  final tabRe = RegExp(r'id="wiki-tab-0-(\d+)"');
+  final tabs = tabRe.allMatches(html).toList();
+  final rowRe = RegExp(
+    r'<tr>\s*<td>\s*<a href="/spell:([^"]+)">(.*?)</a>.*?</td>\s*'
+    r'<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>',
+    dotAll: true,
+  );
+  for (var t = 0; t < tabs.length; t++) {
+    final level = int.parse(tabs[t].group(1)!);
+    final end = t + 1 < tabs.length ? tabs[t + 1].start : html.length;
+    final chunk = html.substring(tabs[t].end, end);
+    for (final m in rowRe.allMatches(chunk)) {
+      final school = _clean(m.group(3)!);
+      out.add(WikiSpellRow(
+        slug: m.group(1)!,
+        name: _clean(m.group(2)!),
+        level: level,
+        school: _normSchool(school),
+        castTime: _clean(m.group(4)!),
+        range: _clean(m.group(5)!),
+        duration: _clean(m.group(6)!),
+        components: _clean(m.group(7)!),
+      ));
+    }
+  }
+  return out;
+}
+
+/// Lee una página `/spell:<slug>` y la convierte en un hechizo.
+Spell? parseSpellPage(String html, String slug) {
+  final start = html.indexOf('id="page-content"');
+  if (start < 0) return null;
+  var body = html.substring(start);
+  final first = body.indexOf('content-separator');
+  final last = first < 0 ? -1 : body.indexOf('content-separator', first + 10);
+  if (first >= 0 && last > first) {
+    body = body.substring(body.indexOf('>', first) + 1, body.lastIndexOf('<', last));
+  } else {
+    final cut = body.indexOf('page-tags');
+    if (cut > 0) body = body.substring(0, cut);
+  }
+  // Nombre: título de la página.
+  final titleM = RegExp(r'<div class="page-title[^"]*">\s*<span>(.*?)</span>', dotAll: true)
+      .firstMatch(html);
+  var name = titleM == null ? '' : _clean(titleM.group(1)!);
+  if (name.isEmpty) {
+    name = slug.split('-').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1)).join(' ');
+  }
+
+  final paras = htmlToText(body)
+      .split(RegExp(r'\n\n+'))
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList();
+
+  var source = '', school = 'evocation', castTime = '', range = '', components = '';
+  var material = '', duration = '', higher = '';
+  var level = 0;
+  var ritual = false, gotType = false;
+  final classes = <String>[];
+  final desc = <String>[];
+  final levelRe = RegExp(r'^(\d)(st|nd|rd|th)-level (\w+)', caseSensitive: false);
+  final cantripRe = RegExp(r'^(\w+) cantrip', caseSensitive: false);
+
+  for (final p in paras) {
+    final lower = p.toLowerCase();
+    if (lower.startsWith('source:')) {
+      source = p.substring(7).trim();
+    } else if (!gotType && (levelRe.hasMatch(p) || cantripRe.hasMatch(p))) {
+      gotType = true;
+      final lm = levelRe.firstMatch(p);
+      if (lm != null) {
+        level = int.parse(lm.group(1)!);
+        school = _normSchool(lm.group(3)!);
+      } else {
+        school = _normSchool(cantripRe.firstMatch(p)!.group(1)!);
+      }
+      ritual = lower.contains('ritual');
+    } else if (lower.contains('casting time:')) {
+      for (final line in p.split('\n')) {
+        final i = line.indexOf(':');
+        if (i < 0) continue;
+        final k = line.substring(0, i).trim().toLowerCase();
+        final v = line.substring(i + 1).trim();
+        if (k == 'casting time') castTime = v;
+        if (k == 'range') range = v;
+        if (k == 'duration') duration = v;
+        if (k == 'components') {
+          final mi = v.indexOf('(');
+          if (mi >= 0 && v.endsWith(')')) {
+            components = v.substring(0, mi).trim();
+            material = v.substring(mi + 1, v.length - 1).trim();
+          } else {
+            components = v;
+          }
+        }
+      }
+    } else if (lower.startsWith('at higher levels.')) {
+      higher = p.substring('at higher levels.'.length).trim();
+    } else if (lower.startsWith('spell lists.')) {
+      for (final c in p.substring('spell lists.'.length).split(',')) {
+        final k = c.replaceAll(RegExp(r'\(.*?\)'), '').trim().toLowerCase();
+        if (k.isNotEmpty) classes.add(k);
+      }
+    } else {
+      desc.add(p);
+    }
+  }
+  if (!gotType && castTime.isEmpty) return null;
+  final text = desc.join('\n\n');
+  final dmg = RegExp(r'\b\d+d\d+\b').firstMatch(text)?.group(0) ?? '';
+  return Spell(
+    id: 'wd:$slug',
+    name: name,
+    level: level,
+    school: school,
+    castTime: castTime,
+    range: range,
+    components: components,
+    material: material,
+    duration: duration,
+    concentration: duration.toLowerCase().startsWith('concentration'),
+    ritual: ritual,
+    desc: text,
+    higher: higher,
+    classes: classes,
+    damage: dmg,
+    source: source,
+  );
+}
+
+/// Descarga y caché local de wikidot.
+class Wikidot {
+  Wikidot._();
+  static final Wikidot instance = Wikidot._();
+
+  /// Se puede sustituir en los tests.
+  Future<String> Function(Uri) fetcher = _httpGet;
+
+  List<WikiSpellRow> rows = [];
+  Map<String, List<String>> classLists = {}; // clase -> slugs
+  Map<String, Spell> spells = {}; // slug -> hechizo completo
+  int fetchedAt = 0;
+  File? _file;
+  bool _loaded = false;
+
+  static Future<String> _httpGet(Uri uri) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final req = await client.getUrl(uri);
+      final res = await req.close();
+      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}', uri: uri);
+      return await res.transform(utf8.decoder).join();
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<void> loadCache() async {
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      _file = File('${dir.path}/wikidot_cache.json');
+      if (!await _file!.exists()) return;
+      final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
+      rows = [for (final e in j['rows'] as List) WikiSpellRow.fromJson(Map<String, dynamic>.from(e as Map))];
+      classLists = {
+        for (final e in (j['classes'] as Map).entries)
+          e.key as String: [for (final s in e.value as List) s as String],
+      };
+      spells = {
+        for (final e in (j['spells'] as Map).entries)
+          e.key as String: Spell.fromJson(Map<String, dynamic>.from(e.value as Map)),
+      };
+      fetchedAt = (j['fetchedAt'] ?? 0) as int;
+    } catch (e) {
+      debugPrint('Caché de wikidot no válida: $e');
+    }
+  }
+
+  Future<void> _saveCache() async {
+    try {
+      await _file?.writeAsString(jsonEncode({
+        'fetchedAt': fetchedAt,
+        'rows': rows.map((e) => e.toJson()).toList(),
+        'classes': classLists,
+        'spells': {for (final e in spells.entries) e.key: e.value.toJson()},
+      }));
+    } catch (e) {
+      debugPrint('No se pudo guardar la caché de wikidot: $e');
+    }
+  }
+
+  /// Baja la lista completa de hechizos. Lanza una excepción si no hay conexión.
+  Future<void> refreshList() async {
+    final list = parseSpellList(await fetcher(Uri.parse('$wikidotBase/spells')));
+    if (list.isEmpty) throw const FormatException('Lista vacía');
+    rows = list;
+    fetchedAt = DateTime.now().millisecondsSinceEpoch;
+    await _saveCache();
+  }
+
+  /// Slugs de la lista de una clase (se descarga la primera vez).
+  Future<List<String>> classList(String cls) async {
+    final cached = classLists[cls];
+    if (cached != null) return cached;
+    final list = parseSpellList(await fetcher(Uri.parse('$wikidotBase/spells:$cls')));
+    final slugs = [for (final r in list) r.slug];
+    classLists[cls] = slugs;
+    await _saveCache();
+    return slugs;
+  }
+
+  /// Hechizo completo (se descarga la primera vez).
+  Future<Spell> spell(String slug) async {
+    final cached = spells[slug];
+    if (cached != null) return cached;
+    final s = parseSpellPage(await fetcher(Uri.parse('$wikidotBase/spell:$slug')), slug);
+    if (s == null) throw const FormatException('Página no reconocida');
+    spells[slug] = s;
+    await _saveCache();
+    return s;
+  }
+
+  /// Acepta un enlace de wikidot o un nombre ("Hex", "hellish rebuke") y devuelve el slug.
+  static String slugFrom(String input) {
+    final t = input.trim();
+    final m = RegExp(r'spell:([a-z0-9-]+)', caseSensitive: false).firstMatch(t);
+    if (m != null) return m.group(1)!.toLowerCase();
+    return t
+        .toLowerCase()
+        .replaceAll(RegExp(r"['’]"), '')
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+  }
+}

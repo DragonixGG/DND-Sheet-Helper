@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../data/wikidot.dart';
 import '../i18n/l10n.dart';
 import '../logic/dice.dart';
 import '../logic/rules.dart';
@@ -17,14 +18,23 @@ class Settings {
     this.logHp = false,
     this.haptics = true,
     this.animations = true,
+    this.spellCards = true,
   });
   AppLang lang;
   bool logHp;
   bool haptics;
   bool animations;
 
-  Map<String, dynamic> toJson() =>
-      {'lang': lang.name, 'logHp': logHp, 'haptics': haptics, 'animations': animations};
+  /// Pestaña Hechizos: vista de cartas (true) o de lista.
+  bool spellCards;
+
+  Map<String, dynamic> toJson() => {
+        'lang': lang.name,
+        'logHp': logHp,
+        'haptics': haptics,
+        'animations': animations,
+        'spellCards': spellCards,
+      };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
         lang: AppLang.values.firstWhere(
@@ -34,6 +44,7 @@ class Settings {
         logHp: j['logHp'] == true,
         haptics: j['haptics'] != false,
         animations: j['animations'] != false,
+        spellCards: j['spellCards'] != false,
       );
 }
 
@@ -47,10 +58,11 @@ class AppState extends ChangeNotifier {
   // ---------- Persistencia ----------
 
   /// Versión del formato guardado. Subirla al añadir una migración en [_migrate].
-  static const dataVersion = 3;
+  static const dataVersion = 4;
 
   Future<void> load() async {
     await SpellCatalog.load();
+    await Wikidot.instance.loadCache();
     var from = dataVersion; // instalación nueva: nada que migrar
     try {
       final dir = await getApplicationDocumentsDirectory();
@@ -96,6 +108,15 @@ class AppState extends ChangeNotifier {
       final (count, lvl) = warlockPactSlots(character.level);
       character.slots[lvl] = count;
     }
+    if (from < 4 &&
+        character.cantripSlots == 0 &&
+        character.preparedSlots == 0 &&
+        character.className.trim().toLowerCase() == 'warlock') {
+      // v4 añade la vista de cartas: huecos según trucos y hechizos conocidos del Brujo.
+      final (cantrips, known) = warlockKnown(character.level);
+      character.cantripSlots = cantrips;
+      character.preparedSlots = known;
+    }
     _changed();
   }
 
@@ -127,8 +148,15 @@ class AppState extends ChangeNotifier {
 
   // ---------- Ajustes ----------
 
-  void updateSettings({AppLang? lang, bool? logHp, bool? haptics, bool? animations}) {
+  void updateSettings({
+    AppLang? lang,
+    bool? logHp,
+    bool? haptics,
+    bool? animations,
+    bool? spellCards,
+  }) {
     if (animations != null) settings.animations = animations;
+    if (spellCards != null) settings.spellCards = spellCards;
     if (lang != null) {
       settings.lang = lang;
       L.lang = lang;
@@ -142,7 +170,12 @@ class AppState extends ChangeNotifier {
 
   /// Los PV y la inspiraciÃ³n solo se registran si el usuario lo activa.
   bool isLogged(String id) {
-    if (id == 'inspiration' || id == 'lore' || id == 'castAbility' || id.startsWith('slots:')) {
+    if (id == 'inspiration' ||
+        id == 'lore' ||
+        id == 'castAbility' ||
+        id == 'cantripSlots' ||
+        id == 'preparedSlots' ||
+        id.startsWith('slots:')) {
       return false;
     }
     if (id == 'hp' || id == 'tempHp') return settings.logHp;
@@ -282,6 +315,40 @@ class AppState extends ChangeNotifier {
   }
 
   void touchSpells() => _changed();
+
+  SpellEntry? entry(String id) {
+    for (final e in character.spells) {
+      if (e.id == id) return e;
+    }
+    return null;
+  }
+
+  /// Hechizos preparados de un tipo (trucos o de nivel 1+), en el orden de la hoja.
+  List<SpellEntry> preparedOf({required bool cantrip}) => [
+        for (final e in character.spells)
+          if (e.prepared && e.spell != null && (e.spell!.level == 0) == cantrip) e,
+      ];
+
+  /// Hechizos del grimorio (conocidos pero no preparados) de un tipo.
+  List<SpellEntry> grimoire({required bool cantrip}) => [
+        for (final e in character.spells)
+          if (!e.prepared && e.spell != null && (e.spell!.level == 0) == cantrip) e,
+      ];
+
+  /// Cambia una carta de un hueco por otra del grimorio, manteniendo su posición.
+  void swapPrepared(String outId, String inId) {
+    final list = character.spells;
+    final a = list.indexWhere((e) => e.id == outId);
+    final b = list.indexWhere((e) => e.id == inId);
+    if (a < 0 || b < 0) return;
+    final wasPrepared = list[b].prepared;
+    list[a].prepared = wasPrepared;
+    list[b].prepared = true;
+    final tmp = list[a];
+    list[a] = list[b];
+    list[b] = tmp;
+    _changed();
+  }
 
   // ---------- Dados ----------
 
