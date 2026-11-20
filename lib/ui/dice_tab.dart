@@ -111,7 +111,9 @@ class _DiceTabState extends State<DiceTab> {
         for (final e in c.spells)
           if (e.spell != null &&
               e.prepared &&
-              (e.spell!.damage.isNotEmpty || isAttackSpell(e.spell!)))
+              (e.spell!.damage.isNotEmpty ||
+                  isAttackSpell(e.spell!) ||
+                  spellSaveAbility(e.spell!).isNotEmpty))
             _SpellRollCard(spell: e.spell!, mode: _mode),
 
         SectionTitle(L.t('free_dice')),
@@ -263,6 +265,8 @@ class _SpellRollCard extends StatelessWidget {
     final attack = isAttackSpell(s);
     final bonus = spellAttackBonus(c);
     final note = cantripLevelNote(c, s);
+    final save = spellSaveAbility(s);
+    final alt = altDamage(c, s);
     final times = beams > 1 ? ' ×$beams' : '';
 
     // Un solo botón tira todos los rayos a la vez (cada uno con su d20 y su daño).
@@ -276,12 +280,12 @@ class _SpellRollCard extends StatelessWidget {
       );
     }
 
-    void rollDamage() {
-      final label = '${s.name} (${L.t('damage')})';
+    void rollDamage(String formula, {String extra = ''}) {
+      final label = '${s.name} (${L.t('damage')}${extra.isEmpty ? '' : ', $extra'})';
       showRolls(
         context,
         label,
-        [for (var i = 0; i < beams; i++) st.doRoll(dmg, label: label)],
+        [for (var i = 0; i < beams; i++) st.doRoll(formula, label: label)],
         itemLabel: L.t('beam'),
         showSum: true,
       );
@@ -348,11 +352,24 @@ class _SpellRollCard extends StatelessWidget {
                     label: Text('${L.t('attack')} ${sign(bonus)}$times'),
                     onPressed: rollAttack,
                   ),
+                if (save.isNotEmpty)
+                  // La salvación la tira el objetivo (el DM) contra tu CD.
+                  Chip(
+                    avatar: const Icon(Icons.shield_outlined, size: 18),
+                    label: Text(
+                        '${L.t('abbr_$save')} ${L.t('save_vs')} · ${L.t('dc')} ${spellSaveDc(c)}'),
+                  ),
                 if (dmg.isNotEmpty)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.bolt),
                     label: Text('${L.t('damage')} $dmg$times'),
-                    onPressed: rollDamage,
+                    onPressed: () => rollDamage(dmg),
+                  ),
+                if (alt.isNotEmpty)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.bolt),
+                    label: Text('$alt (${L.t('if_hurt')})'),
+                    onPressed: () => rollDamage(alt, extra: L.t('if_hurt')),
                   ),
               ],
             ),

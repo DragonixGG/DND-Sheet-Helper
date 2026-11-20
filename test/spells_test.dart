@@ -74,6 +74,25 @@ void main() {
     expect(cantripLevelNote(k..level = 5, SpellCatalog.byId['burning-hands']!), '');
   });
 
+  test('salvaciones y daño alternativo (Toll the Dead)', () {
+    final k = Character.khorath(); // nivel 5
+    final toll = Spell(
+      id: 'wd:toll-the-dead',
+      level: 0,
+      school: 'necromancy',
+      damage: '1d8',
+      desc: 'The target must succeed on a Wisdom saving throw or take 1d8 necrotic damage. '
+          'If the target is missing any of its hit points, it instead takes 1d12 necrotic damage.',
+    );
+    expect(isAttackSpell(toll), isFalse);
+    expect(spellSaveAbility(toll), 'wis');
+    expect(scaledDamage(k, toll), '2d8');
+    expect(altDamage(k, toll), '2d12');
+    expect(spellSaveAbility(SpellCatalog.byId['burning-hands']!), 'dex');
+    expect(spellSaveAbility(SpellCatalog.byId['eldritch-blast']!), '');
+    expect(altDamage(k, SpellCatalog.byId['fire-bolt']!), '');
+  });
+
   test('espacios de pacto del Brujo', () {
     expect(warlockPactSlots(5), (2, 3));
     expect(warlockPactSlots(1), (1, 1));

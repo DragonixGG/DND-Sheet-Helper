@@ -52,3 +52,4 @@ graphify-out/cache/
 local.properties
 *.apk
 .claude/settings.local.json
+dist/

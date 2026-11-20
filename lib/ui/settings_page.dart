@@ -9,6 +9,10 @@ import 'package:share_plus/share_plus.dart';
 import '../i18n/l10n.dart';
 import '../state/app_state.dart';
 
+/// Versión y commit de Git: los pone `build.ps1` al compilar (--dart-define).
+const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
+const gitSha = String.fromEnvironment('GIT_SHA');
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -151,6 +155,13 @@ class SettingsPage extends StatelessWidget {
             leading: const Icon(Icons.paste),
             title: Text(L.t('paste_json')),
             onTap: () => _importPasted(context),
+          ),
+          const Divider(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.info_outline),
+            title: Text('${L.t('version')} $appVersion'),
+            subtitle: Text(gitSha.isEmpty ? L.d('version_dev') : 'Git $gitSha'),
           ),
         ],
       ),

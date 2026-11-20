@@ -56,12 +56,44 @@ int beamCount(Character c, Spell s) => isBeamSpell(s) ? cantripTier(c) : 1;
 /// Los rayos (Eldritch Blast) tiran el daño base una vez por rayo.
 String scaledDamage(Character c, Spell s) {
   if (s.level != 0 || isBeamSpell(s)) return s.damage;
-  final tier = cantripTier(c);
-  if (tier == 1) return s.damage;
-  return s.damage.replaceFirstMapped(
+  return _scaleDice(s.damage, cantripTier(c));
+}
+
+String _scaleDice(String formula, int tier) {
+  if (tier == 1) return formula;
+  return formula.replaceFirstMapped(
     RegExp(r'(\d*)d(\d+)', caseSensitive: false),
     (m) => '${(int.tryParse(m.group(1)!) ?? 1) * tier}d${m.group(2)}',
   );
+}
+
+const _abilityNames = {
+  'strength': 'str',
+  'dexterity': 'dex',
+  'constitution': 'con',
+  'intelligence': 'int',
+  'wisdom': 'wis',
+  'charisma': 'cha',
+};
+
+/// Salvación que pide el hechizo al objetivo ('wis', 'dex'...), o '' si no pide ninguna.
+/// Los hechizos de ataque no cuentan aunque mencionen alguna salvación.
+String spellSaveAbility(Spell s) {
+  if (isAttackSpell(s)) return '';
+  final m = RegExp(r'\b(strength|dexterity|constitution|intelligence|wisdom|charisma) saving throw',
+          caseSensitive: false)
+      .firstMatch(s.desc);
+  return m == null ? '' : _abilityNames[m.group(1)!.toLowerCase()]!;
+}
+
+/// Daño alternativo escrito en el texto ("...it instead takes 1d12"), escalado al nivel.
+/// Ej. Toll the Dead: 1d8, o 1d12 si el objetivo ya está herido.
+String altDamage(Character c, Spell s) {
+  final m = RegExp(r'instead takes (\d+d\d+)', caseSensitive: false).firstMatch(s.desc);
+  if (m == null) return '';
+  final base = m.group(1)!;
+  if (base == s.damage) return '';
+  return s.level == 0 ? _scaleDice(base, cantripTier(c)) : base;
 }
 
 /// Qué cambia en un truco al nivel actual, sacado del texto "At Higher Levels"
