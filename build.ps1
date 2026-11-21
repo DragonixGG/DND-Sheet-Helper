@@ -37,7 +37,7 @@ try {
     $out = 'build\app\outputs\flutter-apk'
     $src = if ($Universal) { "$out\app-release.apk" } else { "$out\app-arm64-v8a-release.apk" }
     New-Item -ItemType Directory -Force 'dist' | Out-Null
-    $dest = "dist\hoja-dnd-$name-$sha.apk"
+    $dest = "dist\dnd-sheet-helper-$name-$sha.apk"
     Copy-Item $src $dest -Force
     Write-Host "APK listo: $root\$dest" -ForegroundColor Green
 }

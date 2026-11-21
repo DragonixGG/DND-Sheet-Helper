@@ -20,6 +20,7 @@ class Settings {
     this.haptics = true,
     this.animations = true,
     this.spellCards = true,
+    this.palette = 'classic',
   });
   AppLang lang;
   bool logHp;
@@ -29,12 +30,16 @@ class Settings {
   /// Pestaña Hechizos: vista de cartas (true) o de lista.
   bool spellCards;
 
+  /// Paleta del modo claro (`ui/palettes.dart`).
+  String palette;
+
   Map<String, dynamic> toJson() => {
         'lang': lang.name,
         'logHp': logHp,
         'haptics': haptics,
         'animations': animations,
         'spellCards': spellCards,
+        'palette': palette,
       };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -46,6 +51,7 @@ class Settings {
         haptics: j['haptics'] != false,
         animations: j['animations'] != false,
         spellCards: j['spellCards'] != false,
+        palette: j['palette'] is String ? j['palette'] as String : 'classic',
       );
 }
 
@@ -270,9 +276,11 @@ class AppState extends ChangeNotifier {
     bool? haptics,
     bool? animations,
     bool? spellCards,
+    String? palette,
   }) {
     if (animations != null) settings.animations = animations;
     if (spellCards != null) settings.spellCards = spellCards;
+    if (palette != null) settings.palette = palette;
     if (lang != null) {
       settings.lang = lang;
       L.lang = lang;

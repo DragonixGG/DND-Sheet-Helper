@@ -1,4 +1,4 @@
-# hoja_dnd
+# DND Sheet Helper
 
 A digital D&D character sheet for Android, built with Flutter. It keeps your character in one place, tracks every important change, and puts all your dice rolls and spells a tap away.
 
@@ -22,8 +22,8 @@ Targets D&D 5e (2014 rules). The app bundles only SRD content (CC-BY-4.0); other
 Requirements: Flutter SDK (Dart ^3.4.0) and the Android SDK.
 
 ```bash
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/DragonixGG/DND-Sheet-Helper.git
+cd DND-Sheet-Helper
 flutter pub get
 flutter run
 ```
@@ -35,6 +35,8 @@ flutter build apk --release --split-per-abi
 ```
 
 Run the tests with `flutter test`.
+
+The internal package name and Android application id are still `hoja_dnd` (changing them would make Android treat it as a different app and lose the saved characters).
 
 ## Roadmap
 

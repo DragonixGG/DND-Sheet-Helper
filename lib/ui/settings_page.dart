@@ -10,6 +10,7 @@ import '../data/bulk_spells.dart';
 import '../data/wikidot.dart';
 import '../i18n/l10n.dart';
 import '../state/app_state.dart';
+import 'palettes.dart';
 
 /// Versión y commit de Git: los pone `build.ps1` al compilar (--dart-define).
 const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
@@ -92,6 +93,25 @@ class SettingsPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(L.d('lang_${s.lang.name}_d'), style: Theme.of(context).textTheme.bodySmall),
+          ),
+          const Divider(height: 32),
+          Text(L.t('palette'), style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final p in palettes)
+                PaletteSwatch(
+                  palette: p,
+                  selected: s.palette == p.id,
+                  onTap: () => st.updateSettings(palette: p.id),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(L.d('palette_d'), style: Theme.of(context).textTheme.bodySmall),
           ),
           const Divider(height: 32),
           SwitchListTile(
@@ -239,6 +259,50 @@ class BulkSpellsDialog extends StatelessWidget {
                 ],
         );
       },
+    );
+  }
+}
+
+/// Muestra de una paleta: fondo con el color principal encima y el nombre debajo.
+class PaletteSwatch extends StatelessWidget {
+  const PaletteSwatch({super.key, required this.palette, required this.selected, required this.onTap});
+  final Palette palette;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = lightTheme(palette.id).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: selected ? scheme.primary : Theme.of(context).colorScheme.outlineVariant,
+                  width: selected ? 3 : 1,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: CircleAvatar(
+                radius: 14,
+                backgroundColor: scheme.primary,
+                child: selected ? Icon(Icons.check, size: 16, color: scheme.onPrimary) : null,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(L.t('pal_${palette.id}'), style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
     );
   }
 }
