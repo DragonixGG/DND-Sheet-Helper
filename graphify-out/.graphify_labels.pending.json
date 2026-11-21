@@ -22,7 +22,7 @@
   "20": "die_widget.dart",
   "21": "bulk_spells.dart",
   "22": "spell_es.dart",
-  "23": "combat_tab.dart",
+  "23": "wikidot_class.dart",
   "24": "State",
   "25": "package:hoja_dnd/models/character.dart",
   "26": "spell_catalog_page.dart",
@@ -52,8 +52,11 @@
   "50": "../state/app_state.dart",
   "51": "l10n.dart",
   "52": "bulk_spells_test.dart",
-  "53": "wiki_options_test.dart",
+  "53": "wikidot_class_test.dart",
   "54": "MaterialPageRoute",
   "55": "slots_test.dart",
-  "56": "ChangeNotifier"
+  "56": "ChangeNotifier",
+  "57": "wikidot_origin.dart",
+  "58": "wikidot_options.dart",
+  "59": "palettes.dart"
 }

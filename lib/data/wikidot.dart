@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/spell.dart';
+import 'wikidot_class.dart';
 
 /// Lector de dnd5e.wikidot.com (contenido 2014). Nada se empaqueta en la app:
 /// el móvil descarga las páginas cuando el usuario lo pide y las guarda en una caché local.
@@ -470,6 +471,13 @@ class Wikidot {
   Map<String, Spell> spells = {}; // slug -> hechizo completo
   WikiOptions options = WikiOptions(); // clases, subclases, razas y trasfondos
   List<WikiItem> items = []; // armas, armaduras y objetos mágicos (sugerencias)
+  Map<String, WikiClass> classPages = {}; // slug -> página de clase leída
+  Map<String, WikiSubclass> subclassPages = {}; // `clase:subclase` -> página leída
+  Map<String, WikiRace> racePages = {}; // slug (`elf`) -> página de raza leída
+  Map<String, WikiBackground> backgroundPages = {}; // slug (`acolyte`) -> página de trasfondo
+  Map<String, List<WikiOption>> optionPages = {}; // `warlock:eldritch-invocations` -> opciones
+  List<WikiOption> featList = []; // dotes de la portada (sin texto)
+  Map<String, WikiOption> featPages = {}; // `feat:alert` -> dote completa
   int fetchedAt = 0;
   File? _file;
   bool _loaded = false;
@@ -512,6 +520,49 @@ class Wikidot {
           for (final e in j['items'] as List) WikiItem.fromJson(Map<String, dynamic>.from(e as Map)),
         ];
       }
+      if (j['classPages'] is Map) {
+        classPages = {
+          for (final e in (j['classPages'] as Map).entries)
+            e.key as String: WikiClass.fromJson(Map<String, dynamic>.from(e.value as Map)),
+        };
+      }
+      if (j['subclassPages'] is Map) {
+        subclassPages = {
+          for (final e in (j['subclassPages'] as Map).entries)
+            e.key as String: WikiSubclass.fromJson(Map<String, dynamic>.from(e.value as Map)),
+        };
+      }
+      if (j['racePages'] is Map) {
+        racePages = {
+          for (final e in (j['racePages'] as Map).entries)
+            e.key as String: WikiRace.fromJson(Map<String, dynamic>.from(e.value as Map)),
+        };
+      }
+      if (j['backgroundPages'] is Map) {
+        backgroundPages = {
+          for (final e in (j['backgroundPages'] as Map).entries)
+            e.key as String: WikiBackground.fromJson(Map<String, dynamic>.from(e.value as Map)),
+        };
+      }
+      if (j['optionPages'] is Map) {
+        optionPages = {
+          for (final e in (j['optionPages'] as Map).entries)
+            e.key as String: [
+              for (final o in e.value as List) WikiOption.fromJson(Map<String, dynamic>.from(o as Map)),
+            ],
+        };
+      }
+      if (j['featList'] is List) {
+        featList = [
+          for (final o in j['featList'] as List) WikiOption.fromJson(Map<String, dynamic>.from(o as Map)),
+        ];
+      }
+      if (j['featPages'] is Map) {
+        featPages = {
+          for (final e in (j['featPages'] as Map).entries)
+            e.key as String: WikiOption.fromJson(Map<String, dynamic>.from(e.value as Map)),
+        };
+      }
     } catch (e) {
       debugPrint('Caché de wikidot no válida: $e');
     }
@@ -526,6 +577,15 @@ class Wikidot {
         'spells': {for (final e in spells.entries) e.key: e.value.toJson()},
         'options': options.toJson(),
         'items': items.map((e) => e.toJson()).toList(),
+        'classPages': {for (final e in classPages.entries) e.key: e.value.toJson()},
+        'subclassPages': {for (final e in subclassPages.entries) e.key: e.value.toJson()},
+        'racePages': {for (final e in racePages.entries) e.key: e.value.toJson()},
+        'backgroundPages': {for (final e in backgroundPages.entries) e.key: e.value.toJson()},
+        'optionPages': {
+          for (final e in optionPages.entries) e.key: [for (final o in e.value) o.toJson()],
+        },
+        'featList': [for (final o in featList) o.toJson()],
+        'featPages': {for (final e in featPages.entries) e.key: e.value.toJson()},
       }));
     } catch (e) {
       debugPrint('No se pudo guardar la caché de wikidot: $e');
@@ -594,6 +654,89 @@ class Wikidot {
 
   /// Guarda la caché en disco.
   Future<void> saveCache() => _saveCache();
+
+  /// Página de una clase (`warlock`), leída y guardada la primera vez.
+  /// Lanza una excepción si no hay conexión o la página no es de una clase.
+  Future<WikiClass> classPage(String slug) async {
+    final key = slug.trim().toLowerCase();
+    final cached = classPages[key];
+    if (cached != null) return cached;
+    final c = parseClassPage(await fetcher(Uri.parse('$wikidotBase/$key')), key);
+    if (c == null) throw const FormatException('Página no reconocida');
+    classPages[key] = c;
+    await _saveCache();
+    return c;
+  }
+
+  /// Página de una subclase (`warlock:hexblade`, el `path` de [WikiSubclassRef]).
+  Future<WikiSubclass> subclassPage(String path) async {
+    final key = path.trim().toLowerCase();
+    final cached = subclassPages[key];
+    if (cached != null) return cached;
+    final s = parseSubclassPage(await fetcher(Uri.parse('$wikidotBase/$key')), key);
+    if (s == null) throw const FormatException('Página no reconocida');
+    subclassPages[key] = s;
+    await _saveCache();
+    return s;
+  }
+
+  /// Página de una raza (`elf` o el nombre de la página, "Elf"), en `/lineage:<slug>`.
+  Future<WikiRace> racePage(String slugOrName) async {
+    final key = slugFrom(slugOrName);
+    final cached = racePages[key];
+    if (cached != null) return cached;
+    final r = parseRacePage(await fetcher(Uri.parse('$wikidotBase/lineage:$key')), key);
+    if (r == null) throw const FormatException('Página no reconocida');
+    racePages[key] = r;
+    await _saveCache();
+    return r;
+  }
+
+  /// Página de un trasfondo (`acolyte` o "Haunted One"), en `/background:<slug>`.
+  Future<WikiBackground> backgroundPage(String slugOrName) async {
+    final key = slugFrom(slugOrName);
+    final cached = backgroundPages[key];
+    if (cached != null) return cached;
+    final b = parseBackgroundPage(await fetcher(Uri.parse('$wikidotBase/background:$key')), key);
+    if (b == null) throw const FormatException('Página no reconocida');
+    backgroundPages[key] = b;
+    await _saveCache();
+    return b;
+  }
+
+  /// Página de opciones con una sección por opción (ver `wikiOptionPages`), la primera vez desde wikidot.
+  Future<List<WikiOption>> optionPage(String path) async {
+    final key = path.trim().toLowerCase();
+    final cached = optionPages[key];
+    if (cached != null) return cached;
+    final list = parseOptionPage(await fetcher(Uri.parse('$wikidotBase/$key')));
+    if (list.isEmpty) throw const FormatException('Página no reconocida');
+    optionPages[key] = list;
+    await _saveCache();
+    return list;
+  }
+
+  /// Baja la lista de dotes de la portada.
+  Future<List<WikiOption>> refreshFeatList() async {
+    final list = parseFeatList(await fetcher(Uri.parse('$wikidotBase/')));
+    if (list.isEmpty) throw const FormatException('Lista vacía');
+    featList = list;
+    await _saveCache();
+    return list;
+  }
+
+  /// Dote completa (`feat:alert` o "Alert"), la primera vez desde wikidot.
+  Future<WikiOption> featPage(String pathOrName) async {
+    final t = pathOrName.trim();
+    final key = t.toLowerCase().startsWith('feat:') ? t.toLowerCase() : 'feat:${slugFrom(t)}';
+    final cached = featPages[key];
+    if (cached != null) return cached;
+    final f = parseFeatPage(await fetcher(Uri.parse('$wikidotBase/$key')), key);
+    if (f == null) throw const FormatException('Página no reconocida');
+    featPages[key] = f;
+    await _saveCache();
+    return f;
+  }
 
   /// Acepta un enlace de wikidot o un nombre ("Hex", "hellish rebuke") y devuelve el slug.
   static String slugFrom(String input) {

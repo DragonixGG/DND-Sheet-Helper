@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1795298847.526007,
-    "seen": 1795298854.4915915,
-    "ast_hash": "f97ef2f05f981b467d48551aa2e749db",
+    "mtime": 1795304965.609345,
+    "seen": 1795304968.666608,
+    "ast_hash": "4bc23f0f6cd992df2e07b412142412ec",
     "semantic_hash": ""
   },
   "README.md": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "lib/data/wikidot.dart": {
-    "mtime": 1795294449.0657406,
-    "seen": 1795298854.4915915,
-    "ast_hash": "bc034b344f180e0166a43380b4f473c2",
+    "mtime": 1795304017.390239,
+    "seen": 1795304968.666608,
+    "ast_hash": "eaa1657bb500dd2fb83617e0d66c8f67",
     "semantic_hash": ""
   },
   "lib/models/spell.dart": {
@@ -465,6 +465,42 @@
     "mtime": 1795296917.7638118,
     "seen": 1795298854.4915915,
     "ast_hash": "1704d5639a50055fa538a7b154d4d0b3",
+    "semantic_hash": ""
+  },
+  "lib/data/wikidot_class.dart": {
+    "mtime": 1795304017.389239,
+    "seen": 1795304968.666608,
+    "ast_hash": "2fcbe5237993a89e9d9a7ae52d4e79bd",
+    "semantic_hash": ""
+  },
+  "lib/data/wikidot_options.dart": {
+    "mtime": 1795304062.5002167,
+    "seen": 1795304968.666608,
+    "ast_hash": "c321f69a09462a8e13d46b26170bc09c",
+    "semantic_hash": ""
+  },
+  "lib/data/wikidot_origin.dart": {
+    "mtime": 1795304017.388238,
+    "seen": 1795304968.666608,
+    "ast_hash": "b882b38a72d9b7966cd72331ded1a2b4",
+    "semantic_hash": ""
+  },
+  "test/wikidot_class_test.dart": {
+    "mtime": 1795299989.6110427,
+    "seen": 1795304968.666608,
+    "ast_hash": "adb61fab2c21e3162553e5f8337a3ce9",
+    "semantic_hash": ""
+  },
+  "test/wikidot_options_test.dart": {
+    "mtime": 1795304062.582037,
+    "seen": 1795304968.666608,
+    "ast_hash": "ecc7071d09c5fb68d884eed836ca151a",
+    "semantic_hash": ""
+  },
+  "test/wikidot_origin_test.dart": {
+    "mtime": 1795300614.830112,
+    "seen": 1795304968.666608,
+    "ast_hash": "a12aac05a3045649d703a1a4eafaaf8a",
     "semantic_hash": ""
   }
 }
