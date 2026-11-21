@@ -38,9 +38,11 @@ SpellEs? spellTranslation(Spell s) {
   return SpellCatalogEs.of(s) ?? s.es;
 }
 
-SpellView spellView(Spell s) {
+/// [lang] permite pedir la vista de otro idioma que el elegido (descarga en lote).
+SpellView spellView(Spell s, {AppLang? lang}) {
+  final lang0 = lang ?? L.lang;
   final comps0 = s.material.isEmpty ? s.components : '${s.components} (${s.material})';
-  if (L.lang == AppLang.en) {
+  if (lang0 == AppLang.en) {
     return SpellView(
       name: s.name,
       castTime: s.castTime,
@@ -69,7 +71,7 @@ SpellView spellView(Spell s) {
     return english;
   }
 
-  final es = L.lang == AppLang.es;
+  final es = lang0 == AppLang.es;
   final name = es ? pick(s.name, tr?.name ?? '') : s.name;
   final material = pick(s.material, tr?.material ?? '');
   final comps = componentsEs(s.components) ?? s.components;

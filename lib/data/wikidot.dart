@@ -580,16 +580,20 @@ class Wikidot {
     return slugs;
   }
 
-  /// Hechizo completo (se descarga la primera vez).
-  Future<Spell> spell(String slug) async {
+  /// Hechizo completo (se descarga la primera vez). Con [save] en false no escribe
+  /// la caché en disco (la descarga en lote la guarda cada cierto tiempo con [save]).
+  Future<Spell> spell(String slug, {bool save = true}) async {
     final cached = spells[slug];
     if (cached != null) return cached;
     final s = parseSpellPage(await fetcher(Uri.parse('$wikidotBase/spell:$slug')), slug);
     if (s == null) throw const FormatException('Página no reconocida');
     spells[slug] = s;
-    await _saveCache();
+    if (save) await _saveCache();
     return s;
   }
+
+  /// Guarda la caché en disco.
+  Future<void> saveCache() => _saveCache();
 
   /// Acepta un enlace de wikidot o un nombre ("Hex", "hellish rebuke") y devuelve el slug.
   static String slugFrom(String input) {

@@ -224,6 +224,26 @@ const Map<String, List<String>> _s = {
     'Descarga la lista completa de dnd5e.wikidot.com (necesita internet una vez).'
   ],
   'wd_download': ['Download', 'Descargar'],
+  'bulk_spells': ['Download all wikidot spells', 'Bajar todos los hechizos de wikidot'],
+  'bulk_d': [
+    'Downloads every spell page from dnd5e.wikidot.com and translates them to Spanish on the phone, so they all work offline. It takes a while: keep the app open. The first time, the Spanish model (~30 MB) is downloaded. If you cancel or it fails, it resumes where it stopped.',
+    'Baja todas las páginas de hechizos de dnd5e.wikidot.com y las traduce al español en el móvil, para que funcionen sin conexión. Tarda un rato: deja la app abierta. La primera vez se baja el modelo de español (~30 MB). Si cancelas o falla, retoma donde se quedó.'
+  ],
+  'bulk_list': ['Downloading the spell list...', 'Bajando la lista de hechizos...'],
+  'bulk_downloading': ['Downloading spells: %a of %b', 'Bajando hechizos: %a de %b'],
+  'bulk_translating': ['Translating spells: %a of %b', 'Traduciendo hechizos: %a de %b'],
+  'bulk_counts': ['%a of %b downloaded, %c translated', '%a de %b bajados, %c traducidos'],
+  'bulk_none': ['Nothing downloaded yet', 'Todavía no se bajó nada'],
+  'bulk_done': ['All done.', 'Terminado.'],
+  'bulk_cancelled': ['Cancelled. You can resume later.', 'Cancelado. Puedes retomarlo luego.'],
+  'bulk_failed': ['%s spells could not be read (they are retried next time).', 'No se pudieron leer %s hechizos (se reintentan la próxima vez).'],
+  'bulk_error': [
+    'Stopped: no connection to wikidot or the translator is not available. You can resume later.',
+    'Se detuvo: sin conexión con wikidot o el traductor no está disponible. Puedes retomarlo luego.'
+  ],
+  'bulk_start': ['Start', 'Empezar'],
+  'bulk_resume': ['Resume', 'Retomar'],
+  'bulk_hide': ['Hide', 'Ocultar'],
   'pick_from_list': ['Pick from wikidot', 'Elegir de wikidot'],
   'wd_options_get': [
     'Download the names of classes, subclasses, races and backgrounds from dnd5e.wikidot.com (needs internet once; then they stay on the phone).',

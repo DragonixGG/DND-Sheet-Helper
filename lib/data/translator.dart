@@ -60,7 +60,8 @@ class AutoTranslator extends ChangeNotifier {
 
   /// Pide traducir varios textos; avisa (notifyListeners) cuando hay novedades.
   /// No hace nada con los que ya están en caché o en curso.
-  Future<void> request(Iterable<String> texts) async {
+  /// Con [save] en false no escribe la caché en disco (la descarga en lote usa [saveCache]).
+  Future<void> request(Iterable<String> texts, {bool save = true}) async {
     final list = texts.toList();
     // Se puede llamar durante el build: se avisa a la pantalla después.
     await Future<void>.microtask(() {});
@@ -99,9 +100,12 @@ class AutoTranslator extends ChangeNotifier {
         _pending.remove(english);
       }
     }
-    if (changed) await _save();
+    if (changed && save) await _save();
     notifyListeners();
   }
+
+  /// Guarda la caché en disco.
+  Future<void> saveCache() => _save();
 
   @visibleForTesting
   void clearForTest() {

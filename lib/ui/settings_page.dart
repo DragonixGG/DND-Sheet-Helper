@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/bulk_spells.dart';
+import '../data/wikidot.dart';
 import '../i18n/l10n.dart';
 import '../state/app_state.dart';
 
@@ -145,6 +147,17 @@ class SettingsPage extends StatelessWidget {
             onTap: () => importCharacterPasted(context),
           ),
           const Divider(),
+          ListenableBuilder(
+            listenable: BulkSpells.instance,
+            builder: (context, _) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cloud_download),
+              title: Text(L.t('bulk_spells')),
+              subtitle: Text(bulkStatus()),
+              onTap: () => showDialog<void>(context: context, builder: (_) => const BulkSpellsDialog()),
+            ),
+          ),
+          const Divider(),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
@@ -153,6 +166,79 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Línea de estado de la descarga en lote (Ajustes y diálogo).
+String bulkStatus() {
+  final b = BulkSpells.instance;
+  switch (b.phase) {
+    case BulkPhase.list:
+      return L.d('bulk_list');
+    case BulkPhase.download:
+      return L.d('bulk_downloading').replaceAll('%a', '${b.done}').replaceAll('%b', '${b.total}');
+    case BulkPhase.translate:
+      return L.d('bulk_translating').replaceAll('%a', '${b.done}').replaceAll('%b', '${b.total}');
+    default:
+      final total = b.total > 0 ? b.total : Wikidot.instance.rows.length;
+      if (total == 0) return L.d('bulk_none');
+      return L
+          .d('bulk_counts')
+          .replaceAll('%a', '${b.downloadedCount}')
+          .replaceAll('%b', '$total')
+          .replaceAll('%c', '${b.translatedCount}');
+  }
+}
+
+/// Diálogo de la descarga en lote: progreso, cancelar y retomar.
+/// Cerrarlo no para la descarga (sigue en segundo plano mientras la app esté abierta).
+class BulkSpellsDialog extends StatelessWidget {
+  const BulkSpellsDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final b = BulkSpells.instance;
+    return ListenableBuilder(
+      listenable: b,
+      builder: (context, _) {
+        final small = Theme.of(context).textTheme.bodySmall;
+        final resume = b.downloadedCount > 0 || b.phase == BulkPhase.cancelled || b.phase == BulkPhase.error;
+        return AlertDialog(
+          title: Text(L.t('bulk_spells')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(L.d('bulk_d')),
+              const SizedBox(height: 16),
+              if (b.running)
+                LinearProgressIndicator(value: b.total == 0 ? null : b.done / b.total),
+              if (b.running) const SizedBox(height: 8),
+              Text(bulkStatus()),
+              if (b.phase == BulkPhase.done) Text(L.d('bulk_done'), style: small),
+              if (b.phase == BulkPhase.cancelled) Text(L.d('bulk_cancelled'), style: small),
+              if (b.failed > 0)
+                Text(L.d('bulk_failed').replaceAll('%s', '${b.failed}'), style: small),
+              if (b.phase == BulkPhase.error)
+                Text('${L.d('bulk_error')}\n${b.error}',
+                    style: small?.copyWith(color: Theme.of(context).colorScheme.error)),
+            ],
+          ),
+          actions: b.running
+              ? [
+                  TextButton(onPressed: b.cancel, child: Text(L.t('cancel'))),
+                  FilledButton(onPressed: () => Navigator.pop(context), child: Text(L.t('bulk_hide'))),
+                ]
+              : [
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(L.t('close'))),
+                  FilledButton(
+                    onPressed: b.start,
+                    child: Text(L.t(resume ? 'bulk_resume' : 'bulk_start')),
+                  ),
+                ],
+        );
+      },
     );
   }
 }
