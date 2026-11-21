@@ -2,7 +2,7 @@
     <!-- Para importar hechizos (y más adelante clases y especies) de dnd5e.wikidot.com -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="hoja_dnd"
+        android:label="DND Sheet Helper"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

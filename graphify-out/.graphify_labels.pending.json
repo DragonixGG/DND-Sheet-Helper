@@ -24,7 +24,7 @@
   "22": "spell_es.dart",
   "23": "combat_tab.dart",
   "24": "State",
-  "25": "package:flutter/material.dart",
+  "25": "package:hoja_dnd/models/character.dart",
   "26": "spell_catalog_page.dart",
   "27": "spell_form_page.dart",
   "28": "spell_board.dart",
@@ -37,5 +37,14 @@
   "35": "gear_tab.dart",
   "36": "spell_view.dart",
   "37": "translator.dart",
-  "38": "mlkit_engine.dart"
+  "38": "mlkit_engine.dart",
+  "39": "formula.dart",
+  "40": "package:flutter/material.dart",
+  "41": "ability_roll.dart",
+  "42": "formula_builder.dart",
+  "43": "wikidot_test.dart",
+  "44": "package:flutter_test/flutter_test.dart",
+  "45": "combat_rolls.dart",
+  "46": "formula_items_test.dart",
+  "47": "../models/character.dart"
 }

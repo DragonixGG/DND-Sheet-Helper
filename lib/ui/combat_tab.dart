@@ -1,22 +1,39 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/l10n.dart';
+import '../logic/dice.dart';
 import '../logic/rules.dart';
-import '../models/character.dart';
 import '../state/app_state.dart';
+import 'combat_rolls.dart';
+import 'formula_builder.dart';
 import 'gear_tab.dart';
+import 'spells_tab.dart';
 import 'widgets.dart';
 
-/// Combate: CA, iniciativa, velocidad, PV y armas. Todo se edita al tocar;
-/// las tiradas están en la pestaña Dados.
-class CombatTab extends StatelessWidget {
+/// Combate: CA, iniciativa, velocidad y PV (se editan al tocar), y todo lo que se tira
+/// en la pelea: ataque y daño de las armas y de los hechizos preparados, con los espacios.
+/// Las pruebas, salvaciones, habilidades y dados libres siguen en la pestaña Dados.
+class CombatTab extends StatefulWidget {
   const CombatTab({super.key});
+
+  @override
+  State<CombatTab> createState() => _CombatTabState();
+}
+
+class _CombatTabState extends State<CombatTab> {
+  RollMode _mode = RollMode.normal;
 
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     final c = st.character;
     final weapons = c.items.where((i) => i.kind == 'weapon').toList();
+    final prepared = [
+      for (final e in c.spells)
+        if (e.spell != null && e.prepared) e.spell!,
+    ];
+    final slotLevels = [for (var i = 1; i <= 9; i++) if ((c.slots[i] ?? 0) > 0) i];
+    final magic = prepared.isNotEmpty || slotLevels.isNotEmpty;
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -27,10 +44,18 @@ class CombatTab extends StatelessWidget {
               child: StatBox(
                 title: L.t('f_ac'),
                 value: '${armorClass(c)}',
-                sub: c.overrides.containsKey('ac') ? L.t('manual') : c.acFormula,
+                sub: c.overrides.containsKey('ac')
+                    ? L.t('manual')
+                    : (c.acFormula.trim().isNotEmpty || armorFromItems(c) == null
+                        ? c.acFormula
+                        : L.t('ac_from_armor')),
                 onTap: () => editFields(context, L.t('f_ac'), [
                   FieldSpec('acFormula', L.t('f_acFormula'), c.acFormula,
-                      hint: L.d('ac_formula_hint')),
+                      hint: L.d('ac_formula_hint'),
+                      pickIcon: Icons.construction,
+                      pickTooltip: L.t('build_formula'),
+                      pick: (ctx, cur) => buildFormula(ctx,
+                          title: L.t('f_acFormula'), initial: cur['acFormula'] ?? '')),
                   FieldSpec('ovr:ac', L.t('manual'), c.overrides['ac'], type: 'int', nullable: true),
                 ]),
               ),
@@ -152,6 +177,17 @@ class CombatTab extends StatelessWidget {
           onChanged: (v) => st.change('inspiration', v),
         ),
 
+        // Ventaja / desventaja: afecta a los ataques de esta pestaña.
+        SegmentedButton<RollMode>(
+          segments: [
+            ButtonSegment(value: RollMode.disadvantage, label: Text(L.t('disadvantage'))),
+            ButtonSegment(value: RollMode.normal, label: Text(L.t('normal'))),
+            ButtonSegment(value: RollMode.advantage, label: Text(L.t('advantage'))),
+          ],
+          selected: {_mode},
+          onSelectionChanged: (s) => setState(() => _mode = s.first),
+        ),
+
         SectionTitle(
           L.t('attacks'),
           trailing: TextButton.icon(
@@ -165,33 +201,36 @@ class CombatTab extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Text(L.d('no_weapons')),
           ),
-        for (final w in weapons) _WeaponCard(w),
+        for (final w in weapons) WeaponRollCard(w: w, mode: _mode),
+
+        if (magic) ...[
+          SectionTitle(
+            L.t('spells_roll'),
+            trailing: TextButton(
+              onPressed: c.slotsUsed.isEmpty ? null : st.restoreSlots,
+              child: Text(L.t('long_rest')),
+            ),
+          ),
+          // Espacios: disponibles / totales; tocar un círculo gasta o recupera.
+          for (final lvl in slotLevels) SlotRow(level: lvl),
+          if (prepared.isEmpty)
+            Wrap(
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.casino, size: 16),
+                  label: Text('${L.t('spell_attack')} ${sign(spellAttackBonus(c))}'),
+                  onPressed: () => showRoll(
+                    context,
+                    st.doRoll('1d20${sign(spellAttackBonus(c))}',
+                        label: L.t('spell_attack'), mode: _mode),
+                  ),
+                ),
+              ],
+            ),
+          for (final s in prepared) SpellRollCard(spell: s, mode: _mode),
+        ],
         const SizedBox(height: 24),
       ],
-    );
-  }
-}
-
-class _WeaponCard extends StatelessWidget {
-  const _WeaponCard(this.w);
-  final Item w;
-
-  @override
-  Widget build(BuildContext context) {
-    final bonus = attackBonus(AppScope.of(context).character, w);
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.gavel),
-        title: Text(w.name),
-        subtitle: Text(
-          '${L.t('attack')} ${sign(bonus)}  ·  ${L.t('damage')} ${w.damage.isEmpty ? '—' : w.damage}'
-          '${w.nat20Damage != null ? '\n${L.t('nat20_damage')}: ${w.nat20Damage}' : ''}'
-          '${w.notes.isNotEmpty ? '\n${w.notes}' : ''}',
-        ),
-        isThreeLine: w.nat20Damage != null || w.notes.isNotEmpty,
-        trailing: const Icon(Icons.edit, size: 18),
-        onTap: () => editItem(context, w),
-      ),
     );
   }
 }

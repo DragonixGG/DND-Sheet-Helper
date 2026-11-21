@@ -24,7 +24,7 @@ class DndApp extends StatelessWidget {
     return AppScope(
       state: state,
       child: MaterialApp(
-        title: 'Hoja D&D',
+        title: 'DND Sheet Helper',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(colorSchemeSeed: seed, useMaterial3: true),
         darkTheme: ThemeData(

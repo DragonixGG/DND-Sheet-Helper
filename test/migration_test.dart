@@ -61,6 +61,47 @@ void main() {
     expect(again.history.length, 1);
   });
 
+  test('migración v7: los personajes guardados no quedan en creación; los nuevos sí', () {
+    final st = AppState()
+      ..loadSaved({
+        'dataVersion': 6,
+        'profiles': [
+          {'character': Character.khorath().toJson()},
+        ],
+      });
+    st.migrate(6);
+    expect(st.character.creating, isFalse);
+    expect(st.character.overrides['mod:wis'], 0); // nada más cambia
+
+    st.addCharacter(Character(name: 'Nuevo', creating: true));
+    final again = AppState()..loadSaved(st.toSaveJson());
+    again.switchTo(1);
+    expect(again.character.creating, isTrue);
+    // Los cambios en creación siguen en el historial (se pueden deshacer).
+    again.change('level', 2);
+    expect(again.history.length, 1);
+    again.finishCreation();
+    expect(again.character.creating, isFalse);
+  });
+
+  test('migración v8: los objetos guardados sin CA de armadura no cambian la CA', () {
+    final k = Character.khorath().toJson();
+    for (final i in k['items'] as List) {
+      (i as Map).remove('acFormula'); // guardado v7: el campo no existía
+    }
+    final st = AppState()
+      ..loadSaved({
+        'dataVersion': 7,
+        'profiles': [
+          {'character': k},
+        ],
+      });
+    st.migrate(7);
+    expect(st.character.items.every((i) => i.acFormula.isEmpty), isTrue);
+    expect(armorClass(st.character), 22);
+    expect(st.history, isEmpty);
+  });
+
   test('varios personajes: cada uno con su historial y tiradas', () {
     final st = AppState()..character = Character.khorath();
     st.change('level', 6, reason: 'x');

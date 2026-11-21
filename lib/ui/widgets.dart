@@ -14,7 +14,9 @@ String fmtDate(int ts) {
 }
 
 /// Pide la razón de un cambio. Devuelve null si se cancela.
+/// En una hoja en creación no se pregunta (razón vacía).
 Future<String?> askReason(BuildContext context) {
+  if (AppScope.of(context).character.creating) return Future.value('');
   final ctl = TextEditingController();
   return showDialog<String>(
     context: context,
@@ -336,6 +338,9 @@ class FieldSpec {
     this.nullable = false,
     this.hint,
     this.lines = 1,
+    this.pick,
+    this.pickIcon = Icons.menu_book,
+    this.pickTooltip,
   });
 
   final String id;
@@ -345,6 +350,12 @@ class FieldSpec {
   final bool nullable;
   final String? hint;
   final int lines;
+
+  /// Botón opcional para elegir el texto de una lista (recibe lo escrito en los demás campos).
+  /// Lo elegido se escribe en el campo; se puede seguir editando a mano.
+  final Future<String?> Function(BuildContext context, Map<String, String> current)? pick;
+  final IconData pickIcon;
+  final String? pickTooltip; // null = "Elegir de wikidot"
 }
 
 /// Abre el diálogo, pide la razón (si algo registrable cambió) y aplica los cambios.
@@ -454,6 +465,19 @@ class _FieldsDialogState extends State<_FieldsDialog> {
                       labelText: s.label,
                       hintText: s.hint,
                       helperText: s.nullable ? L.d('auto_hint') : null,
+                      suffixIcon: s.pick == null
+                          ? null
+                          : IconButton(
+                              key: Key('pick_${s.id}'),
+                              icon: Icon(s.pickIcon),
+                              tooltip: s.pickTooltip ?? L.t('pick_from_list'),
+                              onPressed: () async {
+                                final v = await s.pick!(context, {
+                                  for (final e in _ctl.entries) e.key: e.value.text.trim(),
+                                });
+                                if (v != null && mounted) setState(() => _ctl[s.id]!.text = v);
+                              },
+                            ),
                     ),
                   ),
                 ),

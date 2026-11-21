@@ -239,6 +239,224 @@ Spell? parseSpellPage(String html, String slug) {
   );
 }
 
+/// Listas de nombres para la identidad del personaje (solo nombres, en inglés).
+class WikiOptions {
+  WikiOptions({
+    this.classes = const [],
+    this.subclasses = const {},
+    this.races = const [],
+    this.backgrounds = const [],
+    this.fetchedAt = 0,
+  });
+
+  final List<String> classes;
+  final Map<String, List<String>> subclasses; // nombre de clase -> subclases
+  final List<String> races;
+  final List<String> backgrounds;
+  final int fetchedAt;
+
+  bool get isEmpty => classes.isEmpty && races.isEmpty && backgrounds.isEmpty;
+
+  /// Subclases de una clase escrita en la hoja (sin distinguir mayúsculas).
+  List<String> subclassesOf(String cls) {
+    final k = cls.trim().toLowerCase();
+    for (final e in subclasses.entries) {
+      if (e.key.toLowerCase() == k) return e.value;
+    }
+    return const [];
+  }
+
+  Map<String, dynamic> toJson() => {
+        'classes': classes,
+        'subclasses': subclasses,
+        'races': races,
+        'backgrounds': backgrounds,
+        'fetchedAt': fetchedAt,
+      };
+
+  factory WikiOptions.fromJson(Map<String, dynamic> j) {
+    List<String> list(dynamic v) => [if (v is List) for (final e in v) e.toString()];
+    return WikiOptions(
+      classes: list(j['classes']),
+      subclasses: {
+        if (j['subclasses'] is Map)
+          for (final e in (j['subclasses'] as Map).entries) e.key.toString(): list(e.value),
+      },
+      races: list(j['races']),
+      backgrounds: list(j['backgrounds']),
+      fetchedAt: (j['fetchedAt'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Páginas de opciones de una clase que no son subclases.
+const _notSubclasses = {'infusions', 'eldritch-invocations', 'blood-curse', 'mutagens'};
+
+List<(String, String)> _links(String html) {
+  final start = html.indexOf('id="page-content"');
+  final body = start < 0 ? html : html.substring(start);
+  return [
+    for (final m in RegExp(r'<a href="(?:https?://dnd5e\.wikidot\.com)?(/[^"#]*)(?:#[^"]*)?"[^>]*>(.*?)</a>',
+            dotAll: true)
+        .allMatches(body))
+      (m.group(1)!, _clean(m.group(2)!)),
+  ];
+}
+
+void _addUnique(List<String> list, String name) {
+  if (name.isNotEmpty && !list.contains(name)) list.add(name);
+}
+
+/// Lee la portada de wikidot: clases (con sus subclases) y trasfondos.
+/// Una clase es un enlace `/x` seguido de enlaces `/x:subclase`.
+({List<String> classes, Map<String, List<String>> subclasses, List<String> backgrounds})
+    parseFrontPage(String html) {
+  final links = _links(html);
+  final slugs = {for (final (href, _) in links) href};
+  final classNames = <String, String>{}; // slug -> nombre
+  for (final (href, name) in links) {
+    final slug = href.substring(1);
+    if (slug.isEmpty || slug.contains(':') || slug.contains('/')) continue;
+    if (slugs.any((s) => s.startsWith('/$slug:')) && slug != 'background' && slug != 'lineage' &&
+        slug != 'spells' && slug != 'feat') {
+      classNames.putIfAbsent(slug, () => name);
+    }
+  }
+  final subclasses = <String, List<String>>{for (final n in classNames.values) n: []};
+  final backgrounds = <String>[];
+  for (final (href, name) in links) {
+    final parts = href.substring(1).split(':');
+    if (parts.length == 2 && parts[0] == 'background') {
+      _addUnique(backgrounds, name);
+    } else if (parts.length == 2 && classNames.containsKey(parts[0]) && !_notSubclasses.contains(parts[1])) {
+      _addUnique(subclasses[classNames[parts[0]]!]!, name);
+    }
+  }
+  return (classes: classNames.values.toList(), subclasses: subclasses, backgrounds: backgrounds);
+}
+
+/// Lee la página `/lineage`: todas las razas (linajes). Los nombres repetidos se quedan una vez.
+List<String> parseLineages(String html) {
+  final out = <String>[];
+  for (final (href, name) in _links(html)) {
+    if (href.startsWith('/lineage:')) _addUnique(out, name);
+  }
+  return out;
+}
+
+/// Objeto de wikidot para sugerir al escribir un objeto (armas, armaduras, objetos mágicos).
+class WikiItem {
+  WikiItem({required this.name, required this.kind, this.damage = '', this.props = '',
+      this.ranged = false, this.ac = '', this.extra = ''});
+
+  final String name;
+  final String kind; // weapon | armor | magic
+  final String damage; // "1d8 slashing"
+  final String props; // "Finesse, light, thrown (20/60)"
+  final bool ranged;
+  final String ac; // "14 + Dex modifier (max 2)", "+2"
+  final String extra; // armaduras: sigilo y fuerza; mágicos: tipo y sintonía
+
+  Map<String, dynamic> toJson() => {
+        'n': name, 'k': kind, //
+        if (damage.isNotEmpty) 'd': damage,
+        if (props.isNotEmpty) 'p': props,
+        if (ranged) 'r': true,
+        if (ac.isNotEmpty) 'a': ac,
+        if (extra.isNotEmpty) 'x': extra,
+      };
+
+  factory WikiItem.fromJson(Map<String, dynamic> j) => WikiItem(
+        name: (j['n'] ?? '') as String,
+        kind: (j['k'] ?? 'magic') as String,
+        damage: (j['d'] ?? '') as String,
+        props: (j['p'] ?? '') as String,
+        ranged: j['r'] == true,
+        ac: (j['a'] ?? '') as String,
+        extra: (j['x'] ?? '') as String,
+      );
+}
+
+/// Filas de las tablas de una página: lista de celdas (texto) por fila.
+List<List<String>> _tableRows(String html) {
+  final start = html.indexOf('id="page-content"');
+  final body = start < 0 ? html : html.substring(start);
+  final cellRe = RegExp(r'<t[dh][^>]*>(.*?)</t[dh]>', dotAll: true);
+  return [
+    for (final r in RegExp(r'<tr[^>]*>(.*?)</tr>', dotAll: true).allMatches(body))
+      [for (final c in cellRe.allMatches(r.group(1)!)) _clean(c.group(1)!)],
+  ];
+}
+
+/// Tabla de `/weapons`: nombre, coste, daño, peso, propiedades. Las filas de sección
+/// ("Simple Ranged Weapons") dicen si las siguientes son a distancia.
+List<WikiItem> parseWeapons(String html) {
+  final out = <WikiItem>[];
+  var ranged = false;
+  final dmgRe = RegExp(r'^(\d+d\d+|\d+)\b');
+  for (final cells in _tableRows(html)) {
+    if (cells.length == 1) {
+      final h = cells.first.toLowerCase();
+      if (h.contains('weapons')) ranged = h.contains('ranged');
+      continue;
+    }
+    if (cells.length != 5 || !dmgRe.hasMatch(cells[2])) continue;
+    if (out.any((w) => w.name.toLowerCase() == cells[0].toLowerCase())) continue;
+    final props = cells[4] == '-' ? '' : cells[4];
+    out.add(WikiItem(
+      name: cells[0],
+      kind: 'weapon',
+      damage: cells[2],
+      props: props,
+      ranged: ranged || props.toLowerCase().contains('ammunition'),
+    ));
+  }
+  return out;
+}
+
+/// Tabla de `/armor`: nombre, CA, fuerza, sigilo, peso, coste.
+List<WikiItem> parseArmor(String html) {
+  final out = <WikiItem>[];
+  for (final cells in _tableRows(html)) {
+    if (cells.length != 6 || !RegExp(r'^\+?\d+').hasMatch(cells[1])) continue;
+    if (out.any((a) => a.name.toLowerCase() == cells[0].toLowerCase())) continue;
+    final extra = [
+      if (cells[3] != '-' && cells[3].isNotEmpty) 'Stealth: ${cells[3]}',
+      if (cells[2] != '-' && cells[2].isNotEmpty) 'Strength: ${cells[2]}',
+    ].join(' · ');
+    out.add(WikiItem(name: cells[0], kind: 'armor', ac: cells[1], extra: extra));
+  }
+  return out;
+}
+
+/// Tablas de `/wondrous-items` (todas las rarezas): nombre, tipo, sintonía, libro.
+List<WikiItem> parseMagicItems(String html) {
+  final out = <WikiItem>[];
+  for (final cells in _tableRows(html)) {
+    if (cells.length != 4 || cells[0] == 'Item Name' || cells[1] == 'Type') continue;
+    if (out.any((m) => m.name == cells[0])) continue;
+    final type = cells[1];
+    final t = type.toLowerCase();
+    out.add(WikiItem(
+      name: cells[0],
+      kind: t == 'weapon' ? 'weapon' : (t == 'armor' ? 'armor' : 'magic'),
+      extra: [type, if (cells[2].toLowerCase().startsWith('attun')) cells[2]].join(' · '),
+    ));
+  }
+  return out;
+}
+
+/// CA de wikidot como fórmula de la app: "14 + Dex modifier (max 2)" → "14 + DEX MAX 2",
+/// "+2" (escudo) → "2". null si no se reconoce.
+String? armorFormulaFrom(String ac) {
+  final m = RegExp(r'^\s*\+?\s*(\d+)\s*(\+\s*dex(?:terity)? modifier)?\s*(?:\(max\.?\s*(\d+)\))?',
+          caseSensitive: false)
+      .firstMatch(ac);
+  if (m == null) return null;
+  if (m.group(2) == null) return m.group(1)!;
+  return '${m.group(1)} + DEX${m.group(3) == null ? '' : ' MAX ${m.group(3)}'}';
+}
+
 /// Descarga y caché local de wikidot.
 class Wikidot {
   Wikidot._();
@@ -250,6 +468,8 @@ class Wikidot {
   List<WikiSpellRow> rows = [];
   Map<String, List<String>> classLists = {}; // clase -> slugs
   Map<String, Spell> spells = {}; // slug -> hechizo completo
+  WikiOptions options = WikiOptions(); // clases, subclases, razas y trasfondos
+  List<WikiItem> items = []; // armas, armaduras y objetos mágicos (sugerencias)
   int fetchedAt = 0;
   File? _file;
   bool _loaded = false;
@@ -284,6 +504,14 @@ class Wikidot {
           e.key as String: Spell.fromJson(Map<String, dynamic>.from(e.value as Map)),
       };
       fetchedAt = (j['fetchedAt'] ?? 0) as int;
+      if (j['options'] is Map) {
+        options = WikiOptions.fromJson(Map<String, dynamic>.from(j['options'] as Map));
+      }
+      if (j['items'] is List) {
+        items = [
+          for (final e in j['items'] as List) WikiItem.fromJson(Map<String, dynamic>.from(e as Map)),
+        ];
+      }
     } catch (e) {
       debugPrint('Caché de wikidot no válida: $e');
     }
@@ -296,6 +524,8 @@ class Wikidot {
         'rows': rows.map((e) => e.toJson()).toList(),
         'classes': classLists,
         'spells': {for (final e in spells.entries) e.key: e.value.toJson()},
+        'options': options.toJson(),
+        'items': items.map((e) => e.toJson()).toList(),
       }));
     } catch (e) {
       debugPrint('No se pudo guardar la caché de wikidot: $e');
@@ -309,6 +539,34 @@ class Wikidot {
     rows = list;
     fetchedAt = DateTime.now().millisecondsSinceEpoch;
     await _saveCache();
+  }
+
+  /// Baja los nombres de clases, subclases, razas y trasfondos (portada y `/lineage`).
+  /// Lanza una excepción si no hay conexión o la página cambió.
+  Future<WikiOptions> refreshOptions() async {
+    final front = parseFrontPage(await fetcher(Uri.parse('$wikidotBase/')));
+    final races = parseLineages(await fetcher(Uri.parse('$wikidotBase/lineage')));
+    if (front.classes.isEmpty && races.isEmpty) throw const FormatException('Lista vacía');
+    options = WikiOptions(
+      classes: front.classes,
+      subclasses: front.subclasses,
+      races: races,
+      backgrounds: front.backgrounds,
+      fetchedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _saveCache();
+    return options;
+  }
+
+  /// Baja armas, armaduras y objetos mágicos para las sugerencias de objetos.
+  Future<List<WikiItem>> refreshItems() async {
+    final weapons = parseWeapons(await fetcher(Uri.parse('$wikidotBase/weapons')));
+    final armor = parseArmor(await fetcher(Uri.parse('$wikidotBase/armor')));
+    final magic = parseMagicItems(await fetcher(Uri.parse('$wikidotBase/wondrous-items')));
+    if (weapons.isEmpty && armor.isEmpty && magic.isEmpty) throw const FormatException('Lista vacía');
+    items = [...weapons, ...armor, ...magic];
+    await _saveCache();
+    return items;
   }
 
   /// Slugs de la lista de una clase (se descarga la primera vez).

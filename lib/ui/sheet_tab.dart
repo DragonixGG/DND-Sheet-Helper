@@ -6,7 +6,9 @@ import '../i18n/l10n.dart';
 import '../logic/rules.dart';
 import '../models/character.dart';
 import '../state/app_state.dart';
+import 'ability_roll.dart';
 import 'widgets.dart';
+import 'wiki_picker.dart';
 
 /// Hoja del personaje: aquí todo se edita al tocar. Las tiradas están en la pestaña Dados.
 class SheetTab extends StatelessWidget {
@@ -25,16 +27,44 @@ class SheetTab extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(L.d('tap_to_edit'), style: Theme.of(context).textTheme.bodySmall),
         ),
+        if (c.creating)
+          Card(
+            color: cs.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(L.t('creating_title'), style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(L.d('creating_d')),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.check),
+                      label: Text(L.t('finish_creation')),
+                      onPressed: st.finishCreation,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Card(
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () => editFields(context, L.t('identity'), [
               FieldSpec('name', L.t('f_name'), c.name),
-              FieldSpec('className', L.t('f_className'), c.className),
-              FieldSpec('subclass', L.t('f_subclass'), c.subclass),
+              FieldSpec('className', L.t('f_className'), c.className,
+                  pick: (ctx, _) => pickWikiName(ctx, WikiKind.cls)),
+              FieldSpec('subclass', L.t('f_subclass'), c.subclass,
+                  pick: (ctx, cur) => pickWikiName(ctx, WikiKind.subclass, cls: cur['className'] ?? '')),
               FieldSpec('level', L.t('f_level'), c.level, type: 'int'),
-              FieldSpec('race', L.t('f_race'), c.race),
-              FieldSpec('background', L.t('f_background'), c.background),
+              FieldSpec('race', L.t('f_race'), c.race,
+                  pick: (ctx, _) => pickWikiName(ctx, WikiKind.race)),
+              FieldSpec('background', L.t('f_background'), c.background,
+                  pick: (ctx, _) => pickWikiName(ctx, WikiKind.background)),
               FieldSpec('alignment', L.t('f_alignment'), c.alignment),
               FieldSpec('xp', L.t('f_xp'), c.xp, type: 'int'),
             ]),
@@ -63,7 +93,17 @@ class SheetTab extends StatelessWidget {
           ),
         ),
 
-        SectionTitle(L.t('abilities')),
+        SectionTitle(
+          L.t('abilities'),
+          // Al crear el personaje se pueden tirar los atributos.
+          trailing: c.creating
+              ? TextButton.icon(
+                  icon: const Icon(Icons.casino),
+                  label: Text(L.t('roll_abilities')),
+                  onPressed: () => rollAbilities(context),
+                )
+              : null,
+        ),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -199,12 +239,24 @@ class _SkillTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppScope.of(context).character;
+    final st = AppScope.of(context);
+    final c = st.character;
     final lvl = c.skillProf[s.key] ?? 0;
     return ListTile(
       dense: true,
       visualDensity: VisualDensity.compact,
-      leading: Icon(lvl == 0 ? Icons.circle_outlined : (lvl == 1 ? Icons.circle : Icons.stars), size: 16),
+      // Tocar el círculo cambia la competencia: ninguna → competente → pericia → ninguna.
+      leading: IconButton(
+        key: Key('prof_${s.key}'),
+        visualDensity: VisualDensity.compact,
+        tooltip: L.t(lvl == 0 ? 'prof_none' : (lvl == 1 ? 'proficiency' : 'expertise')),
+        icon: Icon(lvl == 0 ? Icons.circle_outlined : (lvl == 1 ? Icons.circle : Icons.stars), size: 18),
+        onPressed: () async {
+          final reason = await askReason(context);
+          if (reason == null) return;
+          st.change('skillProf:${s.key}', (lvl + 1) % 3, reason: reason);
+        },
+      ),
       title: Text('${L.t('sk_${s.key}')} (${L.t('abbr_${s.ability}')})'),
       trailing: Text(sign(skillBonus(c, s)), style: Theme.of(context).textTheme.titleMedium),
       onTap: () => editFields(context, L.t('sk_${s.key}'), [

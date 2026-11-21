@@ -128,6 +128,15 @@ const Map<String, List<String>> _s = {
     'Toca un espacio para gastarlo; toca uno gastado para recuperarlo.'
   ],
   'edit_slots': ['Edit slots', 'Editar espacios'],
+  'slots_auto': ['Automatic', 'Automático'],
+  'slots_auto_d': [
+    'From class, subclass and level (SRD table). Changing a number by hand turns it off.',
+    'Según clase, subclase y nivel (tabla del SRD). Cambiar un número a mano lo apaga.'
+  ],
+  'slots_auto_none': [
+    'The class has no slot table (write it in English or Spanish, e.g. Wizard / Mago). Enter them by hand.',
+    'La clase no tiene tabla de espacios (escríbela en inglés o español, p. ej. Wizard / Mago). Escríbelos a mano.'
+  ],
   'slots_level': ['Slots of level', 'Espacios de nivel'],
   'long_rest': ['Long rest', 'Descanso largo'],
   'cantrips': ['Cantrips', 'Trucos'],
@@ -145,6 +154,7 @@ const Map<String, List<String>> _s = {
   'any': ['Any', 'Cualquiera'],
   'f_class': ['Class', 'Clase'],
   'f_level_short': ['Level', 'Nivel'],
+  'f_school': ['School', 'Escuela'],
   'cantrip': ['Cantrip', 'Truco'],
   'level_n': ['Level', 'Nivel'],
   'cast_time': ['Casting Time', 'Tiempo de lanzamiento'],
@@ -214,6 +224,23 @@ const Map<String, List<String>> _s = {
     'Descarga la lista completa de dnd5e.wikidot.com (necesita internet una vez).'
   ],
   'wd_download': ['Download', 'Descargar'],
+  'pick_from_list': ['Pick from wikidot', 'Elegir de wikidot'],
+  'wd_options_get': [
+    'Download the names of classes, subclasses, races and backgrounds from dnd5e.wikidot.com (needs internet once; then they stay on the phone).',
+    'Descarga los nombres de clases, subclases, razas y trasfondos de dnd5e.wikidot.com (necesita internet una vez; luego quedan en el móvil).'
+  ],
+  'wd_subclass_need_class': [
+    'Write or pick the class first.',
+    'Escribe o elige primero la clase.'
+  ],
+  'wd_subclass_none': [
+    'No subclasses found for "%s". Write the class in English as on wikidot (e.g. Warlock), or write the subclass by hand.',
+    'No hay subclases para "%s". Escribe la clase en inglés como en wikidot (p. ej. Warlock) o escribe la subclase a mano.'
+  ],
+  'wd_names_note': [
+    'Names in English, as on wikidot. You can still edit the text by hand.',
+    'Nombres en inglés, como en wikidot. Puedes seguir editando el texto a mano.'
+  ],
   'wd_note': [
     'List from dnd5e.wikidot.com. Each spell downloads when you open it and then works offline',
     'Lista de dnd5e.wikidot.com. Cada hechizo se descarga al abrirlo y luego funciona sin conexión'
@@ -272,6 +299,12 @@ const Map<String, List<String>> _s = {
   'manual_bonus': ['Manual bonus', 'Bonificador manual'],
   'auto_hint': ['empty = automatic', 'vacío = automático'],
   'proficiency': ['Proficiency', 'Competencia'],
+  'prof_none': ['Not proficient', 'Sin competencia'],
+  'expertise': ['Expertise', 'Pericia'],
+  'hist_from': ['From', 'Desde'],
+  'hist_to': ['To', 'Hasta'],
+  'hist_clear_filter': ['Clear filter', 'Quitar filtro'],
+  'hist_none_filtered': ['No changes in this range.', 'No hay cambios en este rango.'],
   'proficiency_lvl': ['Proficiency (0 none, 1 prof., 2 expertise)', 'Competencia (0 ninguna, 1 competente, 2 pericia)'],
   'save': ['Save', 'Guardar'],
   'cancel': ['Cancel', 'Cancelar'],
@@ -282,6 +315,12 @@ const Map<String, List<String>> _s = {
   'reason_title': ['Reason for the change', 'Razón del cambio'],
   'reason': ['Reason', 'Razón'],
   'reason_hint': ['Optional. It is saved in the history.', 'Opcional. Se guarda en el historial.'],
+  'creating_title': ['Sheet in creation', 'Hoja en creación'],
+  'creating_d': [
+    'Changes do not ask for a reason while you build the sheet. Tap "Finish creation" when the character is ready.',
+    'Los cambios no piden razón mientras armas la hoja. Pulsa "Terminar creación" cuando el personaje esté listo.'
+  ],
+  'finish_creation': ['Finish creation', 'Terminar creación'],
   'undo': ['Undo', 'Deshacer'],
   'undo_reason': ['Undone from history', 'Deshecho desde el historial'],
   'added': ['Added', 'Añadido'],
@@ -296,9 +335,48 @@ const Map<String, List<String>> _s = {
   'nat1': ['Natural 1', '1 natural'],
   'nat20_damage': ['Natural 20 damage', 'Daño con 20 natural'],
   'roll': ['Roll', 'Tirar'],
+  'reroll': ['Reroll', 'Repetir tirada'],
+  'reroll_all': ['Reroll all', 'Repetir todas'],
+  'apply': ['Apply', 'Aplicar'],
+  'roll_abilities': ['Roll abilities', 'Tirar atributos'],
+  'roll_abilities_d': [
+    'Roll 6 values, tap one to reroll it and assign each to an ability. Only the scores change; manual modifiers stay.',
+    'Tira 6 valores, toca uno para repetirlo y asigna cada uno a un atributo. Solo cambian las puntuaciones; los modificadores manuales se mantienen.'
+  ],
   'formula': ['Formula', 'Fórmula'],
   'formula_hint': ['e.g. 2d6+3 or 1d8+STR', 'ej. 2d6+3 o 1d8+FUE'],
   'ac_formula_hint': ['e.g. 16 + STR', 'ej. 16 + FUE'],
+  'build_formula': ['Build with blocks', 'Construir con bloques'],
+  'fb_hint': [
+    'Add blocks. Tap a block to switch + / −; the x removes it. It is saved as text, so you can still write it by hand.',
+    'Añade bloques. Toca un bloque para cambiar + / −; la x lo quita. Se guarda como texto, así que también puedes escribirlo a mano.'
+  ],
+  'fb_unreadable': [
+    'The current formula has text that cannot be shown as blocks. Applying replaces it:',
+    'La fórmula actual tiene texto que no se puede mostrar en bloques. Al aplicar se sustituye:'
+  ],
+  'fb_dice': ['Dice', 'Dados'],
+  'fb_ability': ['Ability modifier', 'Modificador de atributo'],
+  'fb_prof': ['Proficiency', 'Competencia'],
+  'fb_number': ['Number', 'Número'],
+  'fb_max': ['max.', 'máx.'],
+  'fb_max_field': ['Maximum (optional)', 'Máximo (opcional)'],
+  'fb_max_hint': [
+    'e.g. medium armor: Dex modifier max 2',
+    'ej. armadura intermedia: modificador de Destreza máx. 2'
+  ],
+  'fb_result': ['Result with this character', 'Resultado con este personaje'],
+  'item_ac_formula': ['Armor class (AC)', 'Clase de armadura (CA)'],
+  'item_ac_hint': [
+    'Counts for the AC if the character has no AC formula. 10 or more = armor (the best one counts); less = bonus that adds (shield 2).',
+    'Cuenta para la CA si el personaje no tiene fórmula de CA. 10 o más = armadura (cuenta la mejor); menos = extra que se suma (escudo 2).'
+  ],
+  'ac_from_armor': ['from armor', 'por armadura'],
+  'item_suggest_get': ['Download wikidot suggestions', 'Descargar sugerencias de wikidot'],
+  'item_suggest_hint': [
+    'Type in English for wikidot suggestions (weapons, armor, magic items). Picking one only fills empty fields.',
+    'Escribe en inglés para ver sugerencias de wikidot (armas, armaduras, objetos mágicos). Al elegir una solo se rellenan los campos vacíos.'
+  ],
   'invalid_formula': ['Invalid formula', 'Fórmula no válida'],
   'advantage': ['Advantage', 'Ventaja'],
   'disadvantage': ['Disadvantage', 'Desventaja'],
@@ -307,7 +385,7 @@ const Map<String, List<String>> _s = {
   'clear': ['Clear', 'Borrar'],
   'no_history': ['No changes recorded yet.', 'Aún no hay cambios registrados.'],
   'no_rolls': ['No rolls yet.', 'Aún no hay tiradas.'],
-  'no_weapons': ['Add a weapon in Gear to see attacks here.', 'Añade un arma en Equipo para ver ataques aquí.'],
+  'no_weapons': ['Add a weapon to see its attacks here.', 'Añade un arma para ver sus ataques aquí.'],
   'no_items': ['No items yet.', 'Aún no hay objetos.'],
   'no_features': ['No features yet.', 'Aún no hay rasgos.'],
   'count': ['Dice', 'Dados'],
@@ -375,6 +453,10 @@ const Map<String, List<String>> _s = {
   'quick_rolls': ['Quick rolls', 'Tiradas rápidas'],
   'free_dice': ['Free dice', 'Dados libres'],
   'save_short': ['save', 'salv.'],
+  'attacks_in_combat': [
+    'Weapon and spell attacks are on the Combat tab.',
+    'Los ataques de armas y hechizos están en la pestaña Combate.'
+  ],
   'mode_hint': [
     'Advantage or disadvantage applies to every d20 roll on this tab.',
     'La ventaja o desventaja se aplica a todas las tiradas de d20 de esta pestaña.'

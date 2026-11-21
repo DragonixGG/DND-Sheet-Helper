@@ -316,14 +316,18 @@ class _RollingDieState extends State<RollingDie> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
-    _c.addStatusListener((s) {
-      if (s == AnimationStatus.completed) widget.onDone?.call();
-    });
     if (widget.animate) {
+      _c.addStatusListener((s) {
+        if (s == AnimationStatus.completed) widget.onDone?.call();
+      });
       _c.forward();
     } else {
+      // Sin animación: el dado queda quieto y se avisa una sola vez, después del frame
+      // (avisar durante el build hacía saltar un error en la ventana de la tirada).
       _c.value = 1;
-      WidgetsBinding.instance.addPostFrameCallback((_) => widget.onDone?.call());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onDone?.call();
+      });
     }
   }
 

@@ -2,7 +2,7 @@ name: hoja_dnd
 description: Hoja de personaje de D&D digital con historial de cambios.
 publish_to: 'none'
 # Solo se edita "mayor.menor" al cambiar de fase; build.ps1 añade el número de commits.
-version: 0.2.0+1
+version: 0.3.0+1
 
 environment:
   sdk: ^3.4.0

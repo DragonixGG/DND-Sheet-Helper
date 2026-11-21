@@ -49,6 +49,7 @@ class Item {
     this.quantity = 1,
     this.equipped = false,
     this.nat20Damage,
+    this.acFormula = '',
   });
 
   String id;
@@ -62,6 +63,9 @@ class Item {
   bool equipped;
   int? nat20Damage; // daño fijo con 20 natural (opcional)
 
+  /// CA de una armadura o escudo, ej. "14 + DEX MAX 2" o "2" (escudo). Vacía = no cuenta.
+  String acFormula;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -73,6 +77,7 @@ class Item {
         'quantity': quantity,
         'equipped': equipped,
         'nat20Damage': nat20Damage,
+        'acFormula': acFormula,
       };
 
   factory Item.fromJson(Map<String, dynamic> j) => Item(
@@ -86,6 +91,7 @@ class Item {
         quantity: _int(j['quantity'], 1),
         equipped: j['equipped'] == true,
         nat20Damage: j['nat20Damage'] is num ? (j['nat20Damage'] as num).toInt() : null,
+        acFormula: _str(j['acFormula']),
       );
 }
 
@@ -172,6 +178,8 @@ class Character {
     Map<int, int>? slots,
     Map<int, int>? slotsUsed,
     List<SpellEntry>? spells,
+    this.creating = false,
+    this.slotsAuto = false,
   })  : slots = slots ?? {},
         slotsUsed = slotsUsed ?? {},
         spells = spells ?? [],
@@ -187,6 +195,9 @@ class Character {
   /// Libreta libre del jugador (historia, lore, apuntes). No se registra en el historial.
   String lore;
 
+  /// Hoja en creación: no se pide la razón de los cambios hasta pulsar "Terminar creación".
+  bool creating;
+
   /// Magia: característica de lanzamiento, espacios máximos y gastados por nivel (1-9)
   /// y la lista de hechizos (preparados o solo en el libro).
   String castAbility;
@@ -196,6 +207,9 @@ class Character {
   int cantripSlots, preparedSlots;
   Map<int, int> slots;
   Map<int, int> slotsUsed;
+
+  /// Espacios automáticos según clase y nivel. Al editarlos a mano se apaga.
+  bool slotsAuto;
   List<SpellEntry> spells;
   int level, xp, maxHp, hp, tempHp, speed;
   bool inspiration;
@@ -450,11 +464,13 @@ class Character {
         'acFormula': acFormula,
         'notes': notes,
         'lore': lore,
+        'creating': creating,
         'castAbility': castAbility,
         'cantripSlots': cantripSlots,
         'preparedSlots': preparedSlots,
         'slots': {for (final e in slots.entries) '${e.key}': e.value},
         'slotsUsed': {for (final e in slotsUsed.entries) '${e.key}': e.value},
+        'slotsAuto': slotsAuto,
         'spells': spells.map((e) => e.toJson()).toList(),
         'level': level,
         'xp': xp,
@@ -495,11 +511,13 @@ class Character {
       acFormula: _str(j['acFormula']),
       notes: _str(j['notes']),
       lore: _str(j['lore']),
+      creating: j['creating'] == true,
       castAbility: abilityKeys.contains(j['castAbility']) ? j['castAbility'] as String : 'cha',
       cantripSlots: _int(j['cantripSlots'], 0),
       preparedSlots: _int(j['preparedSlots'], 0),
       slots: levelMap(j['slots']),
       slotsUsed: levelMap(j['slotsUsed']),
+      slotsAuto: j['slotsAuto'] == true,
       spells: [
         if (j['spells'] is List)
           for (final e in j['spells'] as List)

@@ -115,7 +115,11 @@ class AppState extends ChangeNotifier {
   /// Versión del formato guardado. Subirla al añadir una migración en [migrate].
   /// v5: lista de personajes (antes había uno solo).
   /// v6: los hechizos guardados pueden llevar su traducción ('es'); los anteriores siguen igual.
-  static const dataVersion = 6;
+  /// v7: los personajes llevan 'creating' (hoja en creación) y 'slotsAuto' (espacios según
+  /// clase y nivel); los guardados ya están en juego y conservan sus espacios escritos a mano.
+  /// v8: los objetos pueden llevar 'acFormula' (CA de armaduras y escudos); los guardados no
+  /// tienen y la CA sigue saliendo de la fórmula del personaje.
+  static const dataVersion = 8;
 
   Future<void> load() async {
     await SpellCatalog.load();
@@ -194,6 +198,15 @@ class AppState extends ChangeNotifier {
     }
     // v6 (traducción por hechizo): no hay nada que convertir; un hechizo sin 'es'
     // usa la traducción de fábrica o la automática.
+    if (from < 7) {
+      // v7 (hoja en creación): los personajes que ya existían están en juego y piden razón.
+      for (final p in profiles) {
+        p.character
+          ..creating = false
+          ..slotsAuto = false;
+      }
+    }
+    // v8 (CA de armaduras): nada que convertir; un objeto sin 'acFormula' no cuenta para la CA.
     _changed();
   }
 
@@ -230,6 +243,13 @@ class AppState extends ChangeNotifier {
   void addCharacter(Character c) {
     profiles.add(Profile(c));
     _current = profiles.length - 1;
+    _changed();
+  }
+
+  /// Termina la creación de la hoja: desde ahora los cambios piden razón.
+  void finishCreation() {
+    if (!character.creating) return;
+    character.creating = false;
     _changed();
   }
 
@@ -282,6 +302,9 @@ class AppState extends ChangeNotifier {
     final old = character.get(id);
     if (old == value) return;
     character.set(id, value);
+    if (character.slotsAuto && (id == 'className' || id == 'subclass' || id == 'level')) {
+      _applySlots(slotsForClass(character));
+    }
     if (isLogged(id)) {
       history.insert(
         0,
@@ -373,6 +396,23 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------- Hechizos (no se registran en el historial) ----------
+
+  void _applySlots(Map<int, int> next) {
+    final c = character;
+    c.slots
+      ..clear()
+      ..addAll({for (final e in next.entries) if (e.value > 0) e.key: e.value});
+    c.slotsUsed.removeWhere((lvl, _) => !c.slots.containsKey(lvl));
+    c.slotsUsed.updateAll((lvl, used) => used.clamp(0, c.slots[lvl]!));
+  }
+
+  /// Fija los espacios máximos. [auto]: se recalculan solos al cambiar clase, subclase o nivel
+  /// (y [slots] se ignora); si no, quedan los escritos a mano.
+  void setSlots(Map<int, int> slots, {required bool auto}) {
+    character.slotsAuto = auto;
+    _applySlots(auto ? slotsForClass(character) : slots);
+    _changed();
+  }
 
   /// Gasta (o devuelve) un espacio del nivel [lvl].
   void toggleSlot(int lvl, int index) {

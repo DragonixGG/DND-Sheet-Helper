@@ -20,7 +20,7 @@ class WelcomePage extends StatelessWidget {
     final st = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('D&D'),
+        title: const Text('DND Sheet Helper'),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -39,7 +39,8 @@ class WelcomePage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(L.d('welcome_d')),
           const SizedBox(height: 24),
-          _NewCharacterOptions(onBlank: () => st.addCharacter(Character())),
+          _NewCharacterOptions(
+              onBlank: () => st.addCharacter(Character(creating: true, slotsAuto: true))),
         ],
       ),
     );
@@ -134,7 +135,7 @@ Future<void> showCharacterPicker(BuildContext context) {
             _NewCharacterOptions(
               host: context,
               after: () => Navigator.pop(sheet),
-              onBlank: () => st.addCharacter(Character()),
+              onBlank: () => st.addCharacter(Character(creating: true, slotsAuto: true)),
             ),
           ],
         ),

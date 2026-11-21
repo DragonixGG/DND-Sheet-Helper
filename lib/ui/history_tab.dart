@@ -25,8 +25,63 @@ String describe(ChangeEntry e) {
   return '${L.t('edited')} · $what: ${_entityName(e.after)}';
 }
 
-class HistoryTab extends StatelessWidget {
+/// Cambios entre [from] y [to] (ambos incluidos; null = sin límite).
+List<ChangeEntry> filterHistory(List<ChangeEntry> h, DateTime? from, DateTime? to) => [
+      for (final e in h)
+        if ((from == null || e.ts >= from.millisecondsSinceEpoch) &&
+            (to == null || e.ts <= to.millisecondsSinceEpoch))
+          e,
+    ];
+
+class HistoryTab extends StatefulWidget {
   const HistoryTab({super.key});
+
+  @override
+  State<HistoryTab> createState() => _HistoryTabState();
+}
+
+class _HistoryTabState extends State<HistoryTab> {
+  DateTime? _from;
+  DateTime? _to;
+
+  /// Elegir fecha y luego hora. [end]: si se cancela la hora, se toma el final del día.
+  Future<DateTime?> _pick(DateTime? current, {required bool end}) async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 1),
+      cancelText: L.t('cancel'),
+      confirmText: L.t('ok'),
+    );
+    if (date == null || !mounted) return null;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: current == null
+          ? (end ? const TimeOfDay(hour: 23, minute: 59) : const TimeOfDay(hour: 0, minute: 0))
+          : TimeOfDay.fromDateTime(current),
+      cancelText: L.t('cancel'),
+      confirmText: L.t('ok'),
+    );
+    final t = time ?? (end ? const TimeOfDay(hour: 23, minute: 59) : const TimeOfDay(hour: 0, minute: 0));
+    return DateTime(date.year, date.month, date.day, t.hour, t.minute, end ? 59 : 0, end ? 999 : 0);
+  }
+
+  Widget _rangeButton(String label, DateTime? v, {required bool end}) => Expanded(
+        child: OutlinedButton.icon(
+          key: Key(end ? 'hist_to' : 'hist_from'),
+          icon: const Icon(Icons.event, size: 18),
+          label: Text(
+            v == null ? label : '$label ${fmtDate(v.millisecondsSinceEpoch)}',
+            overflow: TextOverflow.ellipsis,
+          ),
+          onPressed: () async {
+            final d = await _pick(v, end: end);
+            if (d != null) setState(() => end ? _to = d : _from = d);
+          },
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -39,25 +94,50 @@ class HistoryTab extends StatelessWidget {
         ),
       );
     }
-    return ListView.separated(
-      padding: const EdgeInsets.all(8),
-      itemCount: st.history.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, i) {
-        final e = st.history[i];
-        return ListTile(
-          title: Text(describe(e)),
-          subtitle: Text(
-            '${fmtDate(e.ts)}${e.reason.isEmpty ? '' : '\n${L.t('reason')}: ${e.reason}'}',
+    final list = filterHistory(st.history, _from, _to);
+    final filtered = _from != null || _to != null;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+          child: Row(
+            children: [
+              _rangeButton(L.t('hist_from'), _from, end: false),
+              const SizedBox(width: 6),
+              _rangeButton(L.t('hist_to'), _to, end: true),
+              IconButton(
+                tooltip: L.t('hist_clear_filter'),
+                icon: const Icon(Icons.filter_alt_off),
+                onPressed: filtered ? () => setState(() => _from = _to = null) : null,
+              ),
+            ],
           ),
-          isThreeLine: e.reason.isNotEmpty,
-          trailing: IconButton(
-            tooltip: L.t('undo'),
-            icon: const Icon(Icons.undo),
-            onPressed: () => st.undo(e),
-          ),
-        );
-      },
+        ),
+        Expanded(
+          child: list.isEmpty
+              ? Center(child: Text(L.d('hist_none_filtered')))
+              : ListView.separated(
+                  padding: const EdgeInsets.all(8),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final e = list[i];
+                    return ListTile(
+                      title: Text(describe(e)),
+                      subtitle: Text(
+                        '${fmtDate(e.ts)}${e.reason.isEmpty ? '' : '\n${L.t('reason')}: ${e.reason}'}',
+                      ),
+                      isThreeLine: e.reason.isNotEmpty,
+                      trailing: IconButton(
+                        tooltip: L.t('undo'),
+                        icon: const Icon(Icons.undo),
+                        onPressed: () => st.undo(e),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }

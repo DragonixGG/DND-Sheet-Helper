@@ -31,11 +31,13 @@ class SpellCatalogPage extends StatefulWidget {
 class _SpellCatalogPageState extends State<SpellCatalogPage> {
   final _wd = Wikidot.instance;
   String _query = '';
-  String? _class;
-  int? _level;
+  // Filtros: vacío = cualquiera. Se pueden marcar varios valores de cada uno.
+  final Set<String> _classes = {};
+  final Set<int> _levels = {};
+  final Set<String> _schools = {};
   bool _init = false;
   bool _busy = false;
-  Set<String>? _classSlugs; // filtro de clase en modo wikidot
+  final Map<String, Set<String>> _classSlugs = {}; // hechizos de cada clase en modo wikidot
 
   bool get _wiki => _wd.rows.isNotEmpty;
 
@@ -46,7 +48,7 @@ class _SpellCatalogPageState extends State<SpellCatalogPage> {
     _init = true;
     // Por defecto, los hechizos de la clase del personaje.
     final cls = AppScope.of(context).character.className.trim().toLowerCase();
-    if (wikidotClasses.contains(cls)) _setClass(cls);
+    if (wikidotClasses.contains(cls)) _setClasses({cls});
   }
 
   void _snack(String text) {
@@ -68,15 +70,80 @@ class _SpellCatalogPageState extends State<SpellCatalogPage> {
     }
   }
 
-  Future<void> _setClass(String? cls) async {
+  /// Cambia las clases elegidas. En modo wikidot baja la lista de cada clase que falte.
+  Future<void> _setClasses(Set<String> cls, {bool reload = false}) async {
     setState(() {
-      _class = cls;
-      _classSlugs = null;
+      _classes
+        ..clear()
+        ..addAll(cls);
+      if (reload) _classSlugs.clear();
     });
-    if (cls == null || !_wiki) return;
-    final slugs = await _run(() => _wd.classList(cls));
-    if (mounted && slugs != null && _class == cls) setState(() => _classSlugs = slugs.toSet());
+    if (!_wiki) return;
+    for (final c in cls) {
+      if (_classSlugs.containsKey(c)) continue;
+      final slugs = await _run(() => _wd.classList(c));
+      if (!mounted) return;
+      if (slugs != null) setState(() => _classSlugs[c] = slugs.toSet());
+    }
   }
+
+  bool _classMatch(_Item it) {
+    if (_classes.isEmpty) return true;
+    if (!_wiki) return _classes.any(it.classes.contains);
+    // Mientras no llega la lista de una clase, no se filtra por ella.
+    if (_classes.any((c) => !_classSlugs.containsKey(c))) return true;
+    return _classes.any((c) => _classSlugs[c]!.contains(it.slug));
+  }
+
+  /// Elegir varios valores de un filtro (vacío = cualquiera).
+  Future<void> _pick<T>(String title, List<T> options, Set<T> selected, String Function(T) label,
+      void Function(Set<T>) apply) async {
+    final res = await showDialog<Set<T>>(
+      context: context,
+      builder: (ctx) {
+        final sel = Set<T>.of(selected);
+        return StatefulBuilder(
+          builder: (ctx, setD) => AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final o in options)
+                    FilterChip(
+                      label: Text(label(o)),
+                      selected: sel.contains(o),
+                      onSelected: (v) => setD(() => v ? sel.add(o) : sel.remove(o)),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, <T>{}), child: Text(L.t('any'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, sel), child: Text(L.t('ok'))),
+            ],
+          ),
+        );
+      },
+    );
+    if (res != null) apply(res);
+  }
+
+  Widget _filterButton(String title, Iterable<String> chosen, VoidCallback onTap) {
+    final text = chosen.isEmpty ? L.t('any') : chosen.join(', ');
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: InputDecorator(
+          decoration: InputDecoration(labelText: title, isDense: true),
+          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    );
+  }
+
+  String _levelLabel(int l) => l == 0 ? L.t('cantrip') : '$l';
 
   Future<void> _refresh() async {
     final ok = await _run(() async {
@@ -85,7 +152,7 @@ class _SpellCatalogPageState extends State<SpellCatalogPage> {
     });
     if (ok == true) {
       _snack('${L.t('wd_done')}: ${_wd.rows.length}');
-      await _setClass(_class);
+      await _setClasses(Set.of(_classes), reload: true);
     }
   }
 
@@ -195,9 +262,9 @@ class _SpellCatalogPageState extends State<SpellCatalogPage> {
     final q = _query.trim().toLowerCase();
     final results = [
       for (final it in _items())
-        if ((_class == null ||
-                (_wiki ? (_classSlugs?.contains(it.slug) ?? true) : it.classes.contains(_class))) &&
-            (_level == null || it.level == _level) &&
+        if (_classMatch(it) &&
+            (_levels.isEmpty || _levels.contains(it.level)) &&
+            (_schools.isEmpty || _schools.contains(it.school)) &&
             (q.isEmpty ||
                 it.name.toLowerCase().contains(q) ||
                 spellView(Spell(id: it.id, name: it.name)).name.toLowerCase().contains(q)))
@@ -261,32 +328,25 @@ class _SpellCatalogPageState extends State<SpellCatalogPage> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Row(
               children: [
-                Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    key: ValueKey('cls$_wiki'),
-                    initialValue: classes.contains(_class) ? _class : null,
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: L.t('f_class'), isDense: true),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(L.t('any'))),
-                      for (final c in classes) DropdownMenuItem(value: c, child: Text(L.t('class_$c'))),
-                    ],
-                    onChanged: _setClass,
-                  ),
+                _filterButton(
+                  L.t('f_class'),
+                  [for (final c in classes) if (_classes.contains(c)) L.t('class_$c')],
+                  () => _pick<String>(L.t('f_class'), classes, _classes, (c) => L.t('class_$c'),
+                      (v) => _setClasses(v)),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButtonFormField<int?>(
-                    initialValue: _level,
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: L.t('f_level_short'), isDense: true),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(L.t('any'))),
-                      DropdownMenuItem(value: 0, child: Text(L.t('cantrip'))),
-                      for (var i = 1; i <= 9; i++) DropdownMenuItem(value: i, child: Text('$i')),
-                    ],
-                    onChanged: (v) => setState(() => _level = v),
-                  ),
+                _filterButton(
+                  L.t('f_level_short'),
+                  [for (var l = 0; l <= 9; l++) if (_levels.contains(l)) _levelLabel(l)],
+                  () => _pick<int>(L.t('f_level_short'), [for (var l = 0; l <= 9; l++) l], _levels,
+                      _levelLabel, (v) => setState(() => _levels..clear()..addAll(v))),
+                ),
+                const SizedBox(width: 8),
+                _filterButton(
+                  L.t('f_school'),
+                  [for (final s in spellSchools) if (_schools.contains(s)) L.t('school_$s')],
+                  () => _pick<String>(L.t('f_school'), spellSchools, _schools, (s) => L.t('school_$s'),
+                      (v) => setState(() => _schools..clear()..addAll(v))),
                 ),
               ],
             ),

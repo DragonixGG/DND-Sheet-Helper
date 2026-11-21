@@ -35,6 +35,67 @@ int spellSaveDc(Character c) =>
   return (count, slotLevel);
 }
 
+/// Tabla de espacios de un lanzador completo (SRD 5.1) por nivel de lanzador 1-20.
+const _fullCasterSlots = [
+  [2],
+  [3],
+  [4, 2],
+  [4, 3],
+  [4, 3, 2],
+  [4, 3, 3],
+  [4, 3, 3, 1],
+  [4, 3, 3, 2],
+  [4, 3, 3, 3, 1],
+  [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 2, 1, 1],
+];
+
+const _fullCasters = {
+  'bard', 'bardo', 'cleric', 'clérigo', 'clerigo', 'druid', 'druida', //
+  'sorcerer', 'hechicero', 'wizard', 'mago',
+};
+const _halfCasters = {'paladin', 'paladín', 'ranger', 'explorador'};
+const _thirdCasterSubclasses = [
+  'eldritch knight', 'arcane trickster', 'caballero arcano', 'caballero sobrenatural', //
+  'embaucador arcano', 'bribón arcano', 'bribon arcano',
+];
+
+/// Espacios de hechizo según la clase, la subclase y el nivel (un solo personaje, sin multiclase).
+/// Acepta los nombres de clase en inglés o en español. Clase desconocida = sin espacios.
+Map<int, int> slotsForClass(Character c) {
+  final cls = c.className.trim().toLowerCase();
+  final sub = c.subclass.trim().toLowerCase();
+  final lvl = c.level.clamp(1, 20);
+  if (cls == 'warlock' || cls == 'brujo') {
+    final (count, slotLevel) = warlockPactSlots(lvl);
+    return {slotLevel: count};
+  }
+  int casterLevel;
+  if (_fullCasters.contains(cls)) {
+    casterLevel = lvl;
+  } else if (cls == 'artificer' || cls == 'artífice' || cls == 'artifice') {
+    casterLevel = (lvl + 1) ~/ 2; // mitad redondeando arriba, desde nivel 1
+  } else if (_halfCasters.contains(cls)) {
+    casterLevel = lvl < 2 ? 0 : (lvl + 1) ~/ 2;
+  } else if (_thirdCasterSubclasses.any(sub.contains)) {
+    casterLevel = lvl < 3 ? 0 : (lvl + 2) ~/ 3;
+  } else {
+    return {};
+  }
+  if (casterLevel <= 0) return {};
+  final row = _fullCasterSlots[casterLevel - 1];
+  return {for (var i = 0; i < row.length; i++) i + 1: row[i]};
+}
+
 /// Escalón de los trucos según el nivel del personaje: 1 (niv. 1-4), 2 (5-10), 3 (11-16), 4 (17+).
 int cantripTier(Character c) {
   final l = c.level;
@@ -344,8 +405,34 @@ int passivePerception(Character c) {
   return c.overrides['passive'] ?? 10 + skillBonus(c, perception);
 }
 
+/// CA: valor manual > fórmula de CA del personaje > armaduras del equipo > 10 + DES.
 int armorClass(Character c) =>
-    c.overrides['ac'] ?? evalFormula(c, c.acFormula) ?? 10 + abilityMod(c, 'dex');
+    c.overrides['ac'] ??
+    evalFormula(c, c.acFormula) ??
+    armorFromItems(c) ??
+    10 + abilityMod(c, 'dex');
+
+/// CA según las armaduras y escudos del equipo que tengan fórmula de CA.
+/// Un valor de 10 o más es una armadura (cuenta la mejor); uno menor es un extra
+/// que se suma (escudo +2, anillo +1...). Sin armadura: 10 + DES + extras. null si no hay ninguna.
+int? armorFromItems(Character c) {
+  int? base;
+  var bonus = 0;
+  var any = false;
+  for (final i in c.items) {
+    if (i.kind != 'armor' || i.acFormula.trim().isEmpty) continue;
+    final v = evalFormula(c, i.acFormula);
+    if (v == null) continue;
+    any = true;
+    if (v >= 10) {
+      if (base == null || v > base) base = v;
+    } else {
+      bonus += v;
+    }
+  }
+  if (!any) return null;
+  return (base ?? 10 + abilityMod(c, 'dex')) + bonus;
+}
 
 int attackBonus(Character c, Item i) => evalFormula(c, i.attackFormula) ?? 0;
 
@@ -369,19 +456,29 @@ int? _tokenValue(Character c, String tok) {
   return null;
 }
 
-/// Evalúa sumas y restas de números y nombres (STR, DEX, ..., PROF). null si no es válida.
+const _tokenPattern = 'STR|FUE|DEX|DES|CON|INT|WIS|SAB|CHA|CAR|PROF|PB|COMP';
+
+/// Valor de un nombre con tope opcional: "DEX MAX 2" = el modificador de Destreza, como mucho 2.
+int? _cappedValue(Character c, String tok, String? max) {
+  final v = _tokenValue(c, tok);
+  if (v == null) return null;
+  final cap = max == null ? null : int.tryParse(max);
+  return cap != null && v > cap ? cap : v;
+}
+
+/// Evalúa sumas y restas de números y nombres (STR, DEX, ..., PROF), con tope opcional
+/// ("14 + DEX MAX 2"). null si no es válida.
 int? evalFormula(Character c, String formula) {
   final s = formula.toUpperCase().replaceAll(' ', '');
   if (s.isEmpty) return null;
-  final re = RegExp(r'([+-]?)([A-Z]+|\d+)');
+  final re = RegExp('([+-]?)(?:($_tokenPattern)(?:MAX(-?\\d+))?|(\\d+))');
   var total = 0;
   var pos = 0;
   for (final m in re.allMatches(s)) {
     if (m.start != pos) return null;
     pos = m.end;
     final sign = m.group(1) == '-' ? -1 : 1;
-    final tok = m.group(2)!;
-    final v = int.tryParse(tok) ?? _tokenValue(c, tok);
+    final v = m.group(4) != null ? int.parse(m.group(4)!) : _cappedValue(c, m.group(2)!, m.group(3));
     if (v == null) return null;
     total += sign * v;
   }
@@ -389,12 +486,11 @@ int? evalFormula(Character c, String formula) {
   return total;
 }
 
-/// Sustituye STR, DEX, ..., PROF por su valor dentro de una fórmula de dados.
+/// Sustituye STR, DEX, ..., PROF (y su tope "MAX n") por su valor dentro de una fórmula de dados.
 String expandTokens(Character c, String formula) {
-  final re = RegExp(r'\b(STR|FUE|DEX|DES|CON|INT|WIS|SAB|CHA|CAR|PROF|PB|COMP)\b',
-      caseSensitive: false);
+  final re = RegExp('\\b($_tokenPattern)(?:\\s*MAX\\s*(-?\\d+))?\\b', caseSensitive: false);
   final out = formula.replaceAllMapped(re, (m) {
-    final v = _tokenValue(c, m.group(0)!.toUpperCase());
+    final v = _cappedValue(c, m.group(1)!.toUpperCase(), m.group(2));
     return v == null ? m.group(0)! : '$v';
   });
   return out.replaceAll('+-', '-').replaceAll('--', '+');
