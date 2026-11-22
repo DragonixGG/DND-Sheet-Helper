@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import 'ability_roll.dart';
 import 'choice_board.dart';
 import 'creator_page.dart';
+import 'level_up_page.dart';
 import 'widgets.dart';
 import 'wiki_picker.dart';
 
@@ -99,6 +100,16 @@ class SheetTab extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text('${L.t('f_pb')}: ${sign(profBonus(c))}  ·  ${L.t('f_xp')}: ${c.xp}',
                       style: Theme.of(context).textTheme.bodySmall),
+                  if (!c.creating)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton.tonalIcon(
+                        key: const Key('open_level_up'),
+                        icon: const Icon(Icons.trending_up),
+                        label: Text(L.t('level_up')),
+                        onPressed: () => openLevelUp(context),
+                      ),
+                    ),
                 ],
               ),
             ),

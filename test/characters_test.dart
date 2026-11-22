@@ -11,7 +11,7 @@ void main() {
   Widget app(AppState st) => AppScope(state: st, child: const MaterialApp(home: HomePage()));
 
   testWidgets('sin personajes sale la bienvenida; "Hoja en blanco" abre la hoja', (tester) async {
-    final st = AppState();
+    final st = AppState()..settings.guideSeen = true; // la guía tiene su propio test
     await tester.pumpWidget(app(st));
     expect(find.text('Welcome'), findsOneWidget);
     expect(st.hasCharacter, isFalse);
@@ -24,7 +24,9 @@ void main() {
   });
 
   testWidgets('el selector cambia de personaje', (tester) async {
-    final st = AppState()..character = Character.khorath();
+    final st = AppState()
+      ..settings.guideSeen = true
+      ..character = Character.khorath();
     st.addCharacter(Character(name: 'Amigo'));
     await tester.pumpWidget(app(st));
     expect(find.text('Amigo'), findsWidgets);

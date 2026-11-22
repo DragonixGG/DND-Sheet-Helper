@@ -64,17 +64,17 @@ Proposal traitProposal(Character c, String name, String text) {
   return Proposal.trait(Trait(id: newId(), name: name, description: text.trim()), checked: !has);
 }
 
-/// Aplica las propuestas marcadas. La hoja está en creación: no se pide razón,
-/// pero cada cambio entra en el historial.
-void applyProposals(AppState st, List<Proposal> list) {
+/// Aplica las propuestas marcadas. Cada cambio entra en el historial con [reason]
+/// (en el creador va vacía: la hoja está en creación).
+void applyProposals(AppState st, List<Proposal> list, {String reason = ''}) {
   for (final p in list) {
     if (!p.checked) continue;
     if (p.trait != null) {
-      st.changeEntity('trait', p.trait!.id, p.trait!.toJson());
+      st.changeEntity('trait', p.trait!.id, p.trait!.toJson(), reason: reason);
     } else if (p.item != null) {
-      st.changeEntity('item', p.item!.id, p.item!.toJson());
+      st.changeEntity('item', p.item!.id, p.item!.toJson(), reason: reason);
     } else {
-      st.change(p.target, p.value);
+      st.change(p.target, p.value, reason: reason);
     }
   }
 }

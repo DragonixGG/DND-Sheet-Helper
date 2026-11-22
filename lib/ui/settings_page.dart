@@ -10,6 +10,7 @@ import '../data/bulk_spells.dart';
 import '../data/wikidot.dart';
 import '../i18n/l10n.dart';
 import '../state/app_state.dart';
+import 'guide.dart';
 import 'palettes.dart';
 
 /// Versión y commit de Git: los pone `build.ps1` al compilar (--dart-define).
@@ -176,6 +177,15 @@ class SettingsPage extends StatelessWidget {
               subtitle: Text(bulkStatus()),
               onTap: () => showDialog<void>(context: context, builder: (_) => const BulkSpellsDialog()),
             ),
+          ),
+          const Divider(),
+          ListTile(
+            key: const Key('open_guide'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.help_outline),
+            title: Text(L.t('guide')),
+            subtitle: Text(L.d('guide_open_d')),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GuideListPage())),
           ),
           const Divider(),
           ListTile(

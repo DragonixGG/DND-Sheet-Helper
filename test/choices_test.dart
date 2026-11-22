@@ -89,7 +89,7 @@ void main() {
     expect(st.character.halfProf, isEmpty);
     expect(st.character.traits.single.name, 'Pact of the Blade');
     expect(st.character.overrides['mod:str'], 6); // no se tocan los valores manuales
-    expect(AppState.dataVersion, 9);
+    expect(AppState.dataVersion, greaterThanOrEqualTo(9));
 
     st.character
       ..choices.add(ClassChoice(id: 'c1', kind: 'invocation', name: 'Agonizing Blast', level: 2, text: 'Boom.'))

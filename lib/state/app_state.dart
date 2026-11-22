@@ -21,6 +21,7 @@ class Settings {
     this.animations = true,
     this.spellCards = true,
     this.palette = 'classic',
+    this.guideSeen = false,
   });
   AppLang lang;
   bool logHp;
@@ -33,6 +34,9 @@ class Settings {
   /// Paleta del modo claro (`ui/palettes.dart`).
   String palette;
 
+  /// Guía de la app vista (o saltada). Solo se muestra sola en una instalación nueva.
+  bool guideSeen;
+
   Map<String, dynamic> toJson() => {
         'lang': lang.name,
         'logHp': logHp,
@@ -40,6 +44,7 @@ class Settings {
         'animations': animations,
         'spellCards': spellCards,
         'palette': palette,
+        'guideSeen': guideSeen,
       };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -52,6 +57,7 @@ class Settings {
         animations: j['animations'] != false,
         spellCards: j['spellCards'] != false,
         palette: j['palette'] is String ? j['palette'] as String : 'classic',
+        guideSeen: j['guideSeen'] == true,
       );
 }
 
@@ -127,7 +133,8 @@ class AppState extends ChangeNotifier {
   /// tienen y la CA sigue saliendo de la fórmula del personaje.
   /// v9: los personajes llevan 'choices' (elecciones de clase), 'choiceSlots' y 'halfProf';
   /// los guardados empiezan sin elecciones y con los cálculos en automático.
-  static const dataVersion = 9;
+  /// v10: los ajustes llevan 'guideSeen'; quien ya usaba la app no ve la guía al abrirla.
+  static const dataVersion = 10;
 
   Future<void> load() async {
     await SpellCatalog.load();
@@ -174,8 +181,13 @@ class AppState extends ChangeNotifier {
   /// Corrige datos guardados por versiones anteriores. Cada cambio queda en el historial.
   @visibleForTesting
   void migrate(int from) {
+    // v10 (guía): si ya había un guardado, el usuario no es nuevo.
+    if (from < 10) settings.guideSeen = true;
     // v1-v4 tenían un solo personaje: las correcciones solo se aplican a él.
-    if (!hasCharacter) return;
+    if (!hasCharacter) {
+      _changed();
+      return;
+    }
     if (from < 2) {
       // v1 suponía que las armas atacaban con Carisma; el usuario usa Fuerza.
       for (final i in List.of(character.items)) {
@@ -291,10 +303,12 @@ class AppState extends ChangeNotifier {
     bool? animations,
     bool? spellCards,
     String? palette,
+    bool? guideSeen,
   }) {
     if (animations != null) settings.animations = animations;
     if (spellCards != null) settings.spellCards = spellCards;
     if (palette != null) settings.palette = palette;
+    if (guideSeen != null) settings.guideSeen = guideSeen;
     if (lang != null) {
       settings.lang = lang;
       L.lang = lang;

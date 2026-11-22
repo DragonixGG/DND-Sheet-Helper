@@ -6,6 +6,7 @@ import 'characters.dart';
 import 'combat_tab.dart';
 import 'dice_tab.dart';
 import 'gear_tab.dart';
+import 'guide.dart';
 import 'history_tab.dart';
 import 'settings_page.dart';
 import 'sheet_tab.dart';
@@ -24,7 +25,11 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
-    // Instalación nueva o sin personajes: pantalla de inicio.
+    // Instalación nueva: primero la guía (se puede saltar), luego la pantalla de inicio.
+    if (!st.settings.guideSeen) {
+      return GuidePage(onDone: () => st.updateSettings(guideSeen: true));
+    }
+    // Sin personajes: pantalla de inicio.
     if (!st.hasCharacter) return const WelcomePage();
     return Scaffold(
       appBar: AppBar(

@@ -33,6 +33,8 @@ class L {
         return '${t('saves')}: ${t('ab_$k')}';
       case 'skillProf':
         return '${t('sk_$k')} (${t('proficiency')})';
+      case 'slots':
+        return '${t('lu_slots')} $k';
     }
     return id;
   }
@@ -665,6 +667,106 @@ const Map<String, List<String>> _s = {
     'Check the sheet. Everything can still be edited on each tab.',
     'Revisa la hoja. Todo se puede seguir editando en cada pestaña.'
   ],
+  // Guía
+  'guide': ['Guide', 'Guía'],
+  'guide_open_d': ['What each part of the app does, by section.', 'Qué hace cada parte de la app, por secciones.'],
+  'guide_skip': ['Skip', 'Saltar'],
+  'guide_next': ['Next', 'Siguiente'],
+  'guide_start': ['Start', 'Empezar'],
+  'guide_welcome': ['Welcome', 'Bienvenida'],
+  'guide_welcome_d': [
+    'DND Sheet Helper is a living character sheet for D&D 5e (2014). Everything can be written by hand: the app calculates values for you, but any value can be overwritten if your DM rules otherwise.\n\nSwipe to see what each part does. You can read this guide again any time in Settings > Guide.',
+    'DND Sheet Helper es una hoja de personaje viva para D&D 5e (2014). Todo se puede escribir a mano: la app calcula los valores por ti, pero cualquiera se puede sobrescribir si tu DM decide otra cosa.\n\nDesliza para ver qué hace cada parte. Puedes volver a leer esta guía cuando quieras en Ajustes > Guía.'
+  ],
+  'guide_characters': ['Characters', 'Personajes'],
+  'guide_characters_d': [
+    'You can keep several characters. Tap the name at the top (or the people icon) to switch, create or delete one.\n\nA new character can start from the step-by-step creator, a blank sheet, or a file another player shared with you. To share yours, use Settings > Share character file.',
+    'Puedes tener varios personajes. Toca el nombre de arriba (o el icono de personas) para cambiar, crear o borrar uno.\n\nUn personaje nuevo puede empezar con el creador paso a paso, con una hoja en blanco o con un archivo que te pasó otro jugador. Para compartir el tuyo, usa Ajustes > Compartir archivo del personaje.'
+  ],
+  'guide_creator': ['Step-by-step creator', 'Creador paso a paso'],
+  'guide_creator_d': [
+    'The creator guides you through race, class and level, abilities, background, skills, class choices, spells, starting equipment and hit points, with data from wikidot.\n\nEach step shows what it would add, with a checkbox. Only what you check is applied, and anything that would replace something you already wrote starts unchecked. You can skip any step.\n\nWhile the sheet is "in creation", changes do not ask for a reason. Tap "Finish creation" when the character is ready.',
+    'El creador te guía por raza, clase y nivel, atributos, trasfondo, habilidades, elecciones de clase, hechizos, equipo inicial y puntos de golpe, con datos de wikidot.\n\nCada paso muestra lo que añadiría, con una casilla. Solo se aplica lo que marcas, y lo que sustituiría algo que ya escribiste sale sin marcar. Puedes saltar cualquier paso.\n\nMientras la hoja está "en creación", los cambios no piden razón. Pulsa "Terminar creación" cuando el personaje esté listo.'
+  ],
+  'guide_levelup': ['Level up', 'Subir de nivel'],
+  'guide_levelup_d': [
+    'When your character gains a level, tap "Level up" on the Sheet (on the name card).\n\nChoose average or roll for the hit points (plus Constitution); you can also write the number. Then check what to apply: level, hit dice, new class and subclass features, the subclass if it is time to choose it, and cantrips and spells known. Anything you wrote by hand starts unchecked.\n\nEvery change goes to the history with the same reason. At the end you can choose your new class options (invocations, feats...) as cards.',
+    'Cuando tu personaje sube de nivel, toca "Subir de nivel" en la Hoja (en la tarjeta del nombre).\n\nElige media o tirada para los puntos de golpe (más la Constitución); también puedes escribir el número. Después marca lo que se aplica: nivel, dados de golpe, rasgos nuevos de la clase y la subclase, la subclase si toca elegirla, y trucos y hechizos conocidos. Lo que escribiste a mano sale sin marcar.\n\nCada cambio va al historial con la misma razón. Al final puedes elegir tus nuevas opciones de clase (invocaciones, dotes...) como cartas.'
+  ],
+  'guide_sheet': ['Sheet', 'Hoja'],
+  'guide_sheet_d': [
+    'Identity, abilities, saving throws and skills. Tap anything to edit it. Each ability and skill has a manual value that replaces the calculation.\n\nTap the circle of a skill to cycle none → proficient → expertise.\n\nClass choices (invocations, pact, maneuvers, feats...) are cards: long-press a card and drag it to a slot.\n\nAt the bottom there is a free notebook for your lore and notes.',
+    'Identidad, atributos, salvaciones y habilidades. Toca cualquier cosa para editarla. Cada atributo y habilidad tiene un valor manual que sustituye al cálculo.\n\nToca el círculo de una habilidad para pasar de ninguna → competente → pericia.\n\nLas elecciones de clase (invocaciones, pacto, maniobras, dotes...) son cartas: mantén pulsada una carta y arrástrala a un hueco.\n\nAbajo tienes una libreta libre para tu historia y tus notas.'
+  ],
+  'guide_combat': ['Combat', 'Combate'],
+  'guide_combat_d': [
+    'Everything you need in a fight: AC, initiative, hit points, speed and the spell slots you have left.\n\nEach weapon has its attack and damage buttons; each prepared spell, its attack and damage rolls, scaled to the slot you use. Choose advantage or disadvantage at the top.\n\n"Long rest" recovers the spell slots.',
+    'Todo lo que necesitas para pelear: CA, iniciativa, puntos de golpe, velocidad y los espacios de conjuro que te quedan.\n\nCada arma tiene sus botones de ataque y daño; cada hechizo preparado, sus tiradas de ataque y daño, escaladas al espacio que usas. Elige ventaja o desventaja arriba.\n\n"Descanso largo" recupera los espacios.'
+  ],
+  'guide_spells': ['Spells', 'Hechizos'],
+  'guide_spells_d': [
+    'Your spells as cards. Long-press a spell from the grimoire and drag it to a slot to prepare it; drop it on another card to swap them. Tap a card to see it big.\n\nTap the slot circles to spend or recover them. "Edit slots" lets you set them by hand or leave them automatic for your class.\n\nThe + button opens the catalog: the SRD comes with the app and wikidot spells are downloaded when you need them.',
+    'Tus hechizos como cartas. Mantén pulsado un hechizo del grimorio y arrástralo a un hueco para prepararlo; suéltalo sobre otra carta para intercambiarlas. Toca una carta para verla en grande.\n\nToca los círculos de espacios para gastarlos o recuperarlos. "Editar espacios" deja ponerlos a mano o en automático según tu clase.\n\nEl botón + abre el catálogo: el SRD viene con la app y los hechizos de wikidot se bajan cuando los necesitas.'
+  ],
+  'guide_gear': ['Gear', 'Equipo'],
+  'guide_gear_d': [
+    'Your items. Weapons appear in Combat with their attacks, and armor counts for your AC.\n\nWhile you type a name in English, wikidot suggestions appear; picking one only fills empty fields.\n\nThe wrench button builds formulas with blocks (dice, ability, proficiency, numbers), but you can always write them by hand, like 1d6 + STR.',
+    'Tus objetos. Las armas salen en Combate con sus ataques y las armaduras cuentan para tu CA.\n\nAl escribir un nombre en inglés salen sugerencias de wikidot; al elegir una solo se rellenan los campos vacíos.\n\nEl botón de la llave arma fórmulas con bloques (dados, atributo, competencia, números), pero siempre puedes escribirlas a mano, como 1d6 + FUE.'
+  ],
+  'guide_dice': ['Dice', 'Dados'],
+  'guide_dice_d': [
+    'Quick rolls for initiative, abilities, saving throws and skills, plus free dice (d4 to d100) with quantity, modifier or a written formula.\n\nThe result appears with an animated die; you can turn the animation off in Settings. All rolls are kept in the roll log.',
+    'Tiradas rápidas de iniciativa, atributos, salvaciones y habilidades, y dados libres (d4 a d100) con cantidad, modificador o una fórmula escrita.\n\nEl resultado sale con un dado animado; puedes apagar la animación en Ajustes. Todas las tiradas quedan en el historial de tiradas.'
+  ],
+  'guide_history': ['History', 'Historial'],
+  'guide_history_d': [
+    'Important changes (level, abilities, items, features, choices) are saved with the reason you gave. You can filter by date and undo any change.\n\nHit point changes are not saved unless you turn it on in Settings.',
+    'Los cambios importantes (nivel, atributos, objetos, rasgos, elecciones) se guardan con la razón que diste. Puedes filtrar por fecha y deshacer cualquier cambio.\n\nLos cambios de PV no se guardan salvo que lo actives en Ajustes.'
+  ],
+  'guide_wikidot': ['wikidot and translation', 'wikidot y traducción'],
+  'guide_wikidot_d': [
+    'Classes, races, backgrounds, spells and items come from dnd5e.wikidot.com. The app downloads each page the first time you need it and keeps it on the phone, so you need a connection only that first time.\n\nIn Spanish, SRD spells come already translated. Other spells are translated on the phone with Google ML Kit, and you can correct any translation by editing the spell. Rules are always read from the English text.',
+    'Las clases, razas, trasfondos, hechizos y objetos vienen de dnd5e.wikidot.com. La app baja cada página la primera vez que la necesitas y la guarda en el móvil, así que solo necesitas conexión esa primera vez.\n\nEn español, los hechizos del SRD vienen ya traducidos. Los demás se traducen en el móvil con Google ML Kit, y puedes corregir cualquier traducción editando el hechizo. Las reglas siempre se leen del texto en inglés.'
+  ],
+  'guide_settings': ['Settings', 'Ajustes'],
+  'guide_settings_d': [
+    'Language (English, Spanish or mixed: titles in English, descriptions in Spanish), light mode colors, dice animation and vibration, sharing and importing characters, downloading all wikidot spells at once, and this guide.',
+    'Idioma (inglés, español o mixto: títulos en inglés y descripciones en español), colores del modo claro, animación y vibración de los dados, compartir e importar personajes, bajar de una vez todos los hechizos de wikidot y esta guía.'
+  ],
+  // Subir de nivel
+  'level_up': ['Level up', 'Subir de nivel'],
+  'lu_from_to': ['Level %a → %b', 'Nivel %a → %b'],
+  'lu_download': ['Download the class from wikidot', 'Bajar la clase de wikidot'],
+  'lu_need_data': [
+    'To see the new features, subclass and choices. Without it, only the level, hit dice and HP change.',
+    'Para ver los rasgos nuevos, la subclase y las elecciones. Sin ella, solo cambian el nivel, los dados de golpe y los PV.'
+  ],
+  'lu_hp_d': [
+    'Average or roll of the hit die (d%d), plus the Constitution modifier (%s). Minimum 1.',
+    'Media o tirada del dado de golpe (d%d), más el modificador de Constitución (%s). Mínimo 1.'
+  ],
+  'lu_hp_manual': [
+    'The hit die is unknown: write the HP you gain by hand.',
+    'No se sabe el dado de golpe: escribe a mano los PV que ganas.'
+  ],
+  'lu_hp_gain': ['HP gained', 'PV ganados'],
+  'lu_hp_total': ['Max HP: %a → %b (current HP goes up the same)', 'PV máximos: %a → %b (los PV actuales suben lo mismo)'],
+  'lu_pb': ['Proficiency bonus: %a → %b', 'Bonificador de competencia: %a → %b'],
+  'lu_pb_manual': [
+    'The proficiency bonus is written by hand (%s): it does not change.',
+    'El bonificador de competencia está escrito a mano (%s): no cambia.'
+  ],
+  'lu_proposals_d': [
+    'Only the checked ones are applied. What was written by hand (slots, hit dice...) starts unchecked.',
+    'Solo se aplica lo marcado. Lo que estaba escrito a mano (espacios, dados de golpe...) sale sin marcar.'
+  ],
+  'lu_no_features': ['No new features at this level.', 'No hay rasgos nuevos en este nivel.'],
+  'lu_reason_default': ['Level up to %n', 'Subida a nivel %n'],
+  'lu_applied': ['Now at level %n', 'Ahora en nivel %n'],
+  'lu_new_choices': ['New class choices', 'Elecciones de clase nuevas'],
+  'lu_no_choices': ['No new class choices at this level.', 'No hay elecciones de clase nuevas en este nivel.'],
+  'lu_done': ['Done', 'Listo'],
+  'lu_slots': ['Spell slots, level', 'Espacios de nivel'],
   'f_castAbility': ['Casting ability', 'Característica de lanzamiento'],
   'f_cantripSlots': ['Cantrip slots', 'Huecos de trucos'],
   'f_preparedSlots': ['Spell slots (cards)', 'Huecos de hechizos'],

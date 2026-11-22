@@ -431,7 +431,7 @@ class _CreatorPageState extends State<CreatorPage> {
           SectionTitle(L.t('cr_proposals')),
           _hint(L.d('cr_proposals_d')),
         ],
-        for (final p in props) _ProposalTile(p, onChanged: (v) => setState(() => p.checked = v)),
+        for (final p in props) ProposalTile(p, onChanged: (v) => setState(() => p.checked = v)),
       ];
 
   List<Widget> _raceStep() {
@@ -848,8 +848,8 @@ class _CreatorPageState extends State<CreatorPage> {
 
 /// Fila de una propuesta con su casilla. Los campos muestran el valor nuevo y el de antes
 /// (si cambiaría algo ya escrito); los rasgos y objetos, el principio del texto.
-class _ProposalTile extends StatelessWidget {
-  const _ProposalTile(this.p, {required this.onChanged});
+class ProposalTile extends StatelessWidget {
+  const ProposalTile(this.p, {super.key, required this.onChanged});
   final Proposal p;
   final ValueChanged<bool> onChanged;
 
