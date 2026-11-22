@@ -561,4 +561,111 @@ const Map<String, List<String>> _s = {
     'Correction: weapons attack with Strength and add it to damage.',
     'Corrección: las armas atacan con Fuerza y la suman al daño.'
   ],
+  // Creador paso a paso
+  'creator': ['Step-by-step creator', 'Creador paso a paso'],
+  'creator_d': [
+    'Builds the sheet with wikidot data. Each step proposes changes: only the checked ones are applied. You can skip any step and fill it in by hand.',
+    'Arma la hoja con datos de wikidot. Cada paso propone cambios: solo se aplican los marcados. Puedes saltar cualquier paso y rellenarlo a mano.'
+  ],
+  'creator_new_d': [
+    'Race, class, abilities, background, equipment and HP with wikidot data.',
+    'Raza, clase, atributos, trasfondo, equipo y PV con datos de wikidot.'
+  ],
+  'cr_step': ['Step %n of %t', 'Paso %n de %t'],
+  'cr_race': ['Race', 'Raza'],
+  'cr_class': ['Class and level', 'Clase y nivel'],
+  'cr_abilities': ['Abilities', 'Atributos'],
+  'cr_background': ['Background', 'Trasfondo'],
+  'cr_skills': ['Skills', 'Habilidades'],
+  'cr_choices': ['Class choices', 'Elecciones de clase'],
+  'cr_spells': ['Spells', 'Hechizos'],
+  'cr_equipment': ['Starting equipment', 'Equipo inicial'],
+  'cr_hp': ['Hit points', 'Puntos de golpe'],
+  'cr_summary': ['Summary', 'Resumen'],
+  'cr_pick_race': ['Choose race', 'Elegir raza'],
+  'cr_pick_class': ['Choose class', 'Elegir clase'],
+  'cr_pick_background': ['Choose background', 'Elegir trasfondo'],
+  'cr_version': ['Version', 'Versión'],
+  'cr_asi_note': [
+    'Ability increases are added in the Abilities step.',
+    'Los aumentos de atributos se suman en el paso de Atributos.'
+  ],
+  'cr_proposals': ['What it adds', 'Qué añade'],
+  'cr_proposals_d': [
+    'Only the checked ones are applied. Values that would replace something already written start unchecked.',
+    'Solo se aplica lo marcado. Lo que sustituiría algo ya escrito sale sin marcar.'
+  ],
+  'cr_before': ['Now on the sheet: %s', 'Ahora en la hoja: %s'],
+  'cr_already': ['Already on the sheet', 'Ya está en la hoja'],
+  'cr_apply_next': ['Apply and continue', 'Aplicar y seguir'],
+  'cr_skip': ['Skip', 'Saltar'],
+  'cr_back': ['Back', 'Atrás'],
+  'cr_no_data': [
+    'Nothing to propose here yet. Choose the earlier steps or fill it in by hand.',
+    'Aún no hay nada que proponer. Elige los pasos anteriores o rellénalo a mano.'
+  ],
+  'cr_subclass_at': ['Subclass (level %n)', 'Subclase (nivel %n)'],
+  'cr_subclass_later': [
+    'Your level is lower: you can leave it for later.',
+    'Tu nivel es menor: puedes dejarla para más adelante.'
+  ],
+  'cr_no_subclass': ['No subclass', 'Sin subclase'],
+  'cr_abilities_d': [
+    'Write or roll the base scores. The race increases are added if checked.',
+    'Escribe o tira las puntuaciones base. Los aumentos de raza se suman si están marcados.'
+  ],
+  'cr_abilities_manual': [
+    'Increases "of your choice" are not added: write them in the base. Manual modifiers are not changed.',
+    'Los aumentos "a elegir" no se suman solos: escríbelos en la base. Los modificadores manuales no se tocan.'
+  ],
+  'cr_base': ['Base', 'Base'],
+  'cr_race_bonus': ['Race', 'Raza'],
+  'cr_total': ['Total', 'Total'],
+  'cr_bg_skills_later': ['You choose them in the Skills step.', 'Se eligen en el paso de Habilidades.'],
+  'cr_skills_d': [
+    'Check the skills you choose. The counter is only a guide.',
+    'Marca las habilidades que eliges. El contador es solo una guía.'
+  ],
+  'cr_choose_n': ['choose %n', 'elige %n'],
+  'cr_class_skills': ['Class', 'Clase'],
+  'cr_bg_skills': ['Background', 'Trasfondo'],
+  'cr_choices_d': [
+    'Choose your class options here or later on the Sheet. Long-press a card and drag it to a slot.',
+    'Elige las opciones de tu clase aquí o más tarde en la Hoja. Mantén pulsada una carta y arrástrala a un hueco.'
+  ],
+  'cr_spells_d': [
+    'Add spells from the catalog (it opens filtered by your class). Spell slots are calculated automatically.',
+    'Añade hechizos desde el catálogo (se abre filtrado por tu clase). Los espacios se calculan solos.'
+  ],
+  'cr_open_catalog': ['Open catalog', 'Abrir catálogo'],
+  'cr_spell_count': ['Spells on the sheet: %n', 'Hechizos en la hoja: %n'],
+  'cr_equipment_d': [
+    'Choose one option of each line. Everything is added as items you can edit.',
+    'Elige una opción de cada línea. Todo se añade como objetos que puedes editar.'
+  ],
+  'cr_class_eq': ['Class equipment', 'Equipo de la clase'],
+  'cr_bg_eq': ['Background equipment', 'Equipo del trasfondo'],
+  'cr_none': ['None', 'Ninguno'],
+  'cr_items_get': ['Download weapon and armor data', 'Descargar datos de armas y armaduras'],
+  'cr_items_d': [
+    'With the wikidot list, weapons and armor get their damage and AC.',
+    'Con la lista de wikidot, las armas y armaduras llevan su daño y CA.'
+  ],
+  'cr_hp_average': ['Average', 'Media'],
+  'cr_hp_d': [
+    'Level 1: full hit die. Each other level: average or roll, plus the Constitution modifier (%s).',
+    'Nivel 1: dado de golpe entero. Cada nivel más: media o tirada, más el modificador de Constitución (%s).'
+  ],
+  'cr_hp_need_class': [
+    'Choose a class first, or write the max HP by hand.',
+    'Elige antes una clase, o escribe los PV máximos a mano.'
+  ],
+  'cr_rolls': ['Rolls: %s', 'Tiradas: %s'],
+  'cr_summary_d': [
+    'Check the sheet. Everything can still be edited on each tab.',
+    'Revisa la hoja. Todo se puede seguir editando en cada pestaña.'
+  ],
+  'f_castAbility': ['Casting ability', 'Característica de lanzamiento'],
+  'f_cantripSlots': ['Cantrip slots', 'Huecos de trucos'],
+  'f_preparedSlots': ['Spell slots (cards)', 'Huecos de hechizos'],
 };

@@ -8,6 +8,7 @@ import '../models/character.dart';
 import '../state/app_state.dart';
 import 'ability_roll.dart';
 import 'choice_board.dart';
+import 'creator_page.dart';
 import 'widgets.dart';
 import 'wiki_picker.dart';
 
@@ -40,13 +41,23 @@ class SheetTab extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(L.d('creating_d')),
                   const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton.icon(
-                      icon: const Icon(Icons.check),
-                      label: Text(L.t('finish_creation')),
-                      onPressed: st.finishCreation,
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      OutlinedButton.icon(
+                        key: const Key('open_creator'),
+                        icon: const Icon(Icons.auto_fix_high),
+                        label: Text(L.t('creator')),
+                        onPressed: () => openCreator(context),
+                      ),
+                      FilledButton.icon(
+                        icon: const Icon(Icons.check),
+                        label: Text(L.t('finish_creation')),
+                        onPressed: st.finishCreation,
+                      ),
+                    ],
                   ),
                 ],
               ),

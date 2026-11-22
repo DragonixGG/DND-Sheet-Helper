@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../i18n/l10n.dart';
 import '../models/character.dart';
 import '../state/app_state.dart';
+import 'creator_page.dart';
 import 'settings_page.dart';
 
 String characterTitle(Character c) {
@@ -47,6 +48,13 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
+/// Hoja nueva en creación y el creador paso a paso abierto encima.
+void startCreator(BuildContext host) {
+  final nav = Navigator.of(host);
+  AppScope.of(host).addCharacter(Character(creating: true, slotsAuto: true));
+  nav.push(MaterialPageRoute(builder: (_) => const CreatorPage()));
+}
+
 class _NewCharacterOptions extends StatelessWidget {
   const _NewCharacterOptions({required this.onBlank, this.after, this.host});
   final VoidCallback onBlank;
@@ -63,6 +71,18 @@ class _NewCharacterOptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Card(
+          child: ListTile(
+            key: const Key('new_creator'),
+            leading: const Icon(Icons.auto_fix_high),
+            title: Text(L.t('creator')),
+            subtitle: Text(L.d('creator_new_d')),
+            onTap: () {
+              after?.call();
+              startCreator(host);
+            },
+          ),
+        ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.note_add),

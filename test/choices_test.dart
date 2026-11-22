@@ -240,5 +240,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(st.character.choices.map((c) => c.name), ['Sharp Blast', 'High Step']);
     expect(find.text('Invocations  2/2'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('Hoja: arrastrar una carta de elección al borde superior desplaza la página', (tester) async {
+    final wd = Wikidot.instance;
+    wd.classPages = {'hexer': hexer};
+    wd.subclassPages = {'hexer:gloom': gloom};
+    wd.optionPages = {
+      wikiOptionPages['invocations']!: [WikiOption(name: 'Sharp Blast', source: 'Test Book')],
+    };
+    wd.featList = [];
+    final st = AppState()
+      ..character = Character(className: 'Hexer', subclass: 'Gloom', level: 3, creating: true)
+      ..settings.haptics = false;
+    final ctl = ScrollController();
+    await tester.binding.setSurfaceSize(const Size(420, 500));
+    await tester.pumpWidget(AppScope(
+      state: st,
+      child: MaterialApp(
+        home: Scaffold(
+          body: ListView(controller: ctl, children: const [SizedBox(height: 600), ChoiceBoard()]),
+        ),
+      ),
+    ));
+    // Bajamos hasta la carta del mazo.
+    await tester.scrollUntilVisible(find.text('SHARP BLAST'), 100, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    final start = ctl.offset;
+    expect(start, greaterThan(0));
+
+    final g = await tester.startGesture(tester.getCenter(find.text('SHARP BLAST')));
+    await tester.pump(const Duration(milliseconds: 600)); // pulsación larga
+    await g.moveTo(const Offset(200, 5)); // borde superior
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await g.moveBy(const Offset(0, -1));
+    }
+    expect(ctl.offset, lessThan(start));
+    await g.up();
+    await tester.pumpAndSettle();
+    await tester.binding.setSurfaceSize(null);
   });
 }

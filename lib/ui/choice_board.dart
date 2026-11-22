@@ -78,6 +78,69 @@ class _Drag {
   final String? skill;
 }
 
+/// Carta arrastrable (pulsación larga). Al acercarla al borde superior o
+/// inferior, la página se desplaza sola (igual que en los hechizos).
+class _ScrollingDraggable extends StatefulWidget {
+  const _ScrollingDraggable({required this.data, required this.card, required this.onTap, required this.width});
+  final _Drag data;
+  final Widget card;
+  final VoidCallback onTap;
+  final double width;
+
+  @override
+  State<_ScrollingDraggable> createState() => _ScrollingDraggableState();
+}
+
+class _ScrollingDraggableState extends State<_ScrollingDraggable> {
+  EdgeDraggingAutoScroller? _scroller;
+
+  void _start() {
+    // La página (vertical), no la fila del mazo (horizontal).
+    final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
+    _scroller = scrollable == null
+        ? null
+        : EdgeDraggingAutoScroller(scrollable, velocityScalar: 25, onScrollViewScrolled: () {});
+  }
+
+  void _update(DragUpdateDetails d) {
+    final w = widget.width;
+    _scroller?.startAutoScrollIfNecessary(
+      Rect.fromCenter(center: d.globalPosition, width: w, height: w * 1.4),
+    );
+  }
+
+  void _stop() {
+    _scroller?.stopAutoScroll();
+    _scroller = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = widget.card;
+    return LongPressDraggable<_Drag>(
+      data: widget.data,
+      hapticFeedbackOnStart: true,
+      onDragStarted: _start,
+      onDragUpdate: _update,
+      onDragEnd: (_) => _stop(),
+      onDraggableCanceled: (v, o) => _stop(),
+      onDragCompleted: _stop,
+      feedback: Material(
+        color: Colors.transparent,
+        child: Transform.rotate(angle: -0.06, child: Transform.scale(scale: 1.1, child: card)),
+      ),
+      childWhenDragging: Opacity(opacity: 0.25, child: card),
+      child: GestureDetector(onTap: widget.onTap, child: card),
+    );
+  }
+}
+
 /// Carta pequeña de una elección u opción.
 class ChoiceMiniCard extends StatelessWidget {
   const ChoiceMiniCard({
@@ -648,16 +711,8 @@ class _KindSectionState extends State<_KindSection> {
     return [for (final s in skillDefs) if ((c.skillProf[s.key] ?? 0) == 1) s.key];
   }
 
-  Widget _draggable(_Drag data, Widget card, VoidCallback onTap) => LongPressDraggable<_Drag>(
-        data: data,
-        hapticFeedbackOnStart: true,
-        feedback: Material(
-          color: Colors.transparent,
-          child: Transform.rotate(angle: -0.06, child: Transform.scale(scale: 1.1, child: card)),
-        ),
-        childWhenDragging: Opacity(opacity: 0.25, child: card),
-        child: GestureDetector(onTap: onTap, child: card),
-      );
+  Widget _draggable(_Drag data, Widget card, VoidCallback onTap) =>
+      _ScrollingDraggable(data: data, card: card, onTap: onTap, width: widget.width);
 
   @override
   Widget build(BuildContext context) {
