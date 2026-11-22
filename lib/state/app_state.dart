@@ -125,7 +125,9 @@ class AppState extends ChangeNotifier {
   /// clase y nivel); los guardados ya están en juego y conservan sus espacios escritos a mano.
   /// v8: los objetos pueden llevar 'acFormula' (CA de armaduras y escudos); los guardados no
   /// tienen y la CA sigue saliendo de la fórmula del personaje.
-  static const dataVersion = 8;
+  /// v9: los personajes llevan 'choices' (elecciones de clase), 'choiceSlots' y 'halfProf';
+  /// los guardados empiezan sin elecciones y con los cálculos en automático.
+  static const dataVersion = 9;
 
   Future<void> load() async {
     await SpellCatalog.load();
@@ -213,6 +215,8 @@ class AppState extends ChangeNotifier {
       }
     }
     // v8 (CA de armaduras): nada que convertir; un objeto sin 'acFormula' no cuenta para la CA.
+    // v9 (elecciones de clase): nada que convertir; los rasgos escritos a mano (p. ej. el pacto)
+    // se quedan como están y la lista de elecciones empieza vacía.
     _changed();
   }
 
@@ -249,6 +253,16 @@ class AppState extends ChangeNotifier {
   void addCharacter(Character c) {
     profiles.add(Profile(c));
     _current = profiles.length - 1;
+    _changed();
+  }
+
+  /// Aprendiz de todo (`jack`) o Atleta notable (`athlete`): true/false a mano, null = automático.
+  void setHalfProf(String key, bool? value) {
+    if (value == null) {
+      character.halfProf.remove(key);
+    } else {
+      character.halfProf[key] = value;
+    }
     _changed();
   }
 
@@ -299,6 +313,7 @@ class AppState extends ChangeNotifier {
         id == 'castAbility' ||
         id == 'cantripSlots' ||
         id == 'preparedSlots' ||
+        id.startsWith('choiceSlots:') ||
         id.startsWith('slots:')) {
       return false;
     }
@@ -338,6 +353,10 @@ class AppState extends ChangeNotifier {
       for (final i in character.items) {
         if (i.id == id) return i.toJson();
       }
+    } else if (kind == 'choice') {
+      for (final ch in character.choices) {
+        if (ch.id == id) return ch.toJson();
+      }
     } else {
       for (final t in character.traits) {
         if (t.id == id) return t.toJson();
@@ -357,6 +376,18 @@ class AppState extends ChangeNotifier {
           character.items[idx] = it;
         } else {
           character.items.add(it);
+        }
+      }
+    } else if (kind == 'choice') {
+      final idx = character.choices.indexWhere((e) => e.id == id);
+      if (v == null) {
+        if (idx >= 0) character.choices.removeAt(idx);
+      } else {
+        final ch = ClassChoice.fromJson(v);
+        if (idx >= 0) {
+          character.choices[idx] = ch;
+        } else {
+          character.choices.add(ch);
         }
       }
     } else {

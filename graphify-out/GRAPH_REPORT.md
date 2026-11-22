@@ -1,17 +1,17 @@
 # Graph Report - proyect 2  (2026-11-21)
 
 ## Corpus Check
-- 74 files · ~154,306 words
+- 77 files · ~161,143 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 15 file(s) not represented in the graph (top: .xml 9, (none) 3, .properties 2)
 
 ## Summary
-- 1372 nodes · 1816 edges · 60 communities (50 shown, 10 thin omitted)
+- 1506 nodes · 1953 edges · 66 communities (51 shown, 15 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `293f3dcc`
+- Built from commit: `b7b91556`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -38,7 +38,7 @@
 - spell_es.dart
 - wikidot_class.dart
 - State
-- package:hoja_dnd/models/character.dart
+- choice_board.dart
 - spell_catalog_page.dart
 - spell_form_page.dart
 - spell_board.dart
@@ -52,7 +52,7 @@
 - translator.dart
 - mlkit_engine.dart
 - formula.dart
-- package:flutter/material.dart
+- package:hoja_dnd/state/app_state.dart
 - ability_roll.dart
 - formula_builder.dart
 - wikidot_test.dart
@@ -63,15 +63,19 @@
 - spell_card.dart
 - ../i18n/l10n.dart
 - ../state/app_state.dart
-- l10n.dart
+- choices.dart
 - bulk_spells_test.dart
 - wikidot_class_test.dart
 - MaterialPageRoute
-- slots_test.dart
+- package:flutter/material.dart
 - ChangeNotifier
 - wikidot_origin.dart
 - wikidot_options.dart
-- palettes.dart
+- history_tab.dart
+- choices_test.dart
+- ChoiceBoard
+- _KindSection
+- _OptionPicker
 
 ## God Nodes (most connected - your core abstractions)
 1. `Reglas de trabajo (obligatorias)` - 9 edges
@@ -81,46 +85,46 @@
 5. `dependencies` - 6 edges
 6. `AppState` - 5 edges
 7. `_RollingDieState` - 4 edges
-8. `RollMode` - 4 edges
-9. `SpellEntry` - 4 edges
-10. `DiceTab` - 3 edges
+8. `SpellEntry` - 4 edges
+9. `RollMode` - 4 edges
+10. `AppLang` - 3 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `DiceTab` --inherits--> `StatefulWidget`  [EXTRACTED]
-  lib/ui/dice_tab.dart → None  _Bridges community 10 → community 24_
+- `AppState` --inherits--> `ChangeNotifier`  [EXTRACTED]
+  lib/state/app_state.dart → None  _Bridges community 32 → community 56_
+- `DndApp` --inherits--> `StatelessWidget`  [EXTRACTED]
+  lib/main.dart → None  _Bridges community 31 → community 50_
+- `_NewCharacterOptions` --inherits--> `StatelessWidget`  [EXTRACTED]
+  lib/ui/characters.dart → None  _Bridges community 31 → community 8_
+- `WeaponRollCard` --inherits--> `StatelessWidget`  [EXTRACTED]
+  lib/ui/combat_rolls.dart → None  _Bridges community 31 → community 45_
 - `_Stepper` --inherits--> `StatelessWidget`  [EXTRACTED]
-  lib/ui/dice_tab.dart → None  _Bridges community 10 → community 31_
-- `RollingDie` --inherits--> `StatefulWidget`  [EXTRACTED]
-  lib/ui/die_widget.dart → None  _Bridges community 20 → community 24_
-- `FormulaBuilderDialog` --inherits--> `StatefulWidget`  [EXTRACTED]
-  lib/ui/formula_builder.dart → None  _Bridges community 42 → community 24_
-- `_SpellRollCardState` --inherits--> `State`  [EXTRACTED]
-  lib/ui/combat_rolls.dart → None  _Bridges community 24 → community 45_
+  lib/ui/dice_tab.dart → None  _Bridges community 31 → community 10_
 
 ## Import Cycles
 - None detected.
 
-## Communities (60 total, 10 thin omitted)
+## Communities (66 total, 15 thin omitted)
 
 ### Community 0 - "widgets.dart"
 Cohesion: 0.04
 Nodes (52): animate, askReason, _bools, build, changed, _content, createState, ctl (+44 more)
 
 ### Community 1 - "character.dart"
-Cohesion: 0.04
-Nodes (45): ability, abilityKeys, acFormula, after, attackFormula, before, castAbility, ChangeEntry (+37 more)
+Cohesion: 0.03
+Nodes (55): ability, abilityKeys, acFormula, after, attackFormula, before, castAbility, ChangeEntry (+47 more)
 
 ### Community 2 - "app_state.dart"
-Cohesion: 0.04
-Nodes (53): addCharacter, addSpell, animations, _applySlots, change, _changed, changeEntity, character (+45 more)
+Cohesion: 0.03
+Nodes (54): addCharacter, addSpell, animations, _applySlots, change, _changed, changeEntity, character (+46 more)
 
 ### Community 3 - "sheet_tab.dart"
 Cohesion: 0.10
-Nodes (16): SkillDef, _AbilityCard, build, createState, _ctl, didChangeDependencies, dispose, k (+8 more)
+Nodes (15): SkillDef, _AbilityCard, build, createState, _ctl, didChangeDependencies, dispose, k (+7 more)
 
 ### Community 4 - "item_edit_page.dart"
 Cohesion: 0.07
-Nodes (29): WikiItem, _ac, _applySuggestion, _attack, build, _builderButton, createState, _damage (+21 more)
+Nodes (27): WikiItem, _ac, _applySuggestion, _attack, build, _builderButton, createState, _damage (+19 more)
 
 ### Community 5 - "dice.dart"
 Cohesion: 0.08
@@ -128,14 +132,14 @@ Nodes (25): allSides, allValues, detail, diceSides, diceValues, dieSides, dieVal
 
 ### Community 6 - "rules.dart"
 Cohesion: 0.02
-Nodes (95): ab, abilityMod, _abilityNames, above, _addDice, altDamage, any, anyLevel (+87 more)
+Nodes (103): ab, abilityMod, _abilityNames, above, _addDice, altDamage, any, anyLevel (+95 more)
 
 ### Community 7 - "settings_page.dart"
 Cohesion: 0.08
 Nodes (18): appVersion, b, build, bulkStatus, ctl, _export, files, gitSha (+10 more)
 
 ### Community 8 - "characters.dart"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (12): after, characterTitle, cls, _confirmDelete, host, name, _NewCharacterOptions, ok (+4 more)
 
 ### Community 9 - "pubspec.yaml"
@@ -143,8 +147,8 @@ Cohesion: 0.10
 Nodes (20): dependencies, file_picker, flutter, google_mlkit_translation, path_provider, share_plus, description, dev_dependencies (+12 more)
 
 ### Community 10 - "dice_tab.dart"
-Cohesion: 0.05
-Nodes (33): build, _chips, _count, createState, _d20, DiceTab, _DiceTabState, dispose (+25 more)
+Cohesion: 0.10
+Nodes (19): build, _chips, _count, createState, _d20, DiceTab, _DiceTabState, dispose (+11 more)
 
 ### Community 11 - "AGENTS.md: Hoja de personaje D&D digital (Android, Flutter)"
 Cohesion: 0.08
@@ -163,8 +167,8 @@ Cohesion: 0.29
 Nodes (6): Disclaimer, DND Sheet Helper, Features, Getting started, Roadmap, Rules and content
 
 ### Community 20 - "die_widget.dart"
-Cohesion: 0.06
-Nodes (32): angle, animate, blur, build, c, color, createState, _DiePainter (+24 more)
+Cohesion: 0.04
+Nodes (43): angle, animate, blur, build, c, color, createState, _DiePainter (+35 more)
 
 ### Community 21 - "bulk_spells.dart"
 Cohesion: 0.11
@@ -176,15 +180,15 @@ Nodes (26): amount, castTimeEs, componentsEs, conc, d, _distance, durationEs, fe
 
 ### Community 23 - "wikidot_class.dart"
 Cohesion: 0.03
-Nodes (57): _abilityNames, armor, cell, _classTable, columns, body, equipment, features (+49 more)
+Nodes (55): _abilityNames, armor, cell, _classTable, columns, body, equipment, features (+47 more)
 
 ### Community 24 - "State"
-Cohesion: 0.16
-Nodes (16): AbilityRollDialog, _AbilityRollDialogState, CombatTab, _CombatTabState, HomePage, _HomePageState, _DraggableCard, _DraggableCardState (+8 more)
+Cohesion: 0.13
+Nodes (20): SpellRollCard, _SpellRollCardState, CombatTab, _CombatTabState, FormulaBuilderDialog, _FormulaBuilderDialogState, ItemEditPage, _ItemEditPageState (+12 more)
 
-### Community 25 - "package:hoja_dnd/models/character.dart"
-Cohesion: 0.16
-Nodes (6): main, main, main, main, daggers, main
+### Community 25 - "choice_board.dart"
+Cohesion: 0.04
+Nodes (46): actions, _addKind, _askText, auto, build, choice, choiceColor, choiceId (+38 more)
 
 ### Community 26 - "spell_catalog_page.dart"
 Cohesion: 0.06
@@ -203,12 +207,12 @@ Cohesion: 0.06
 Nodes (29): all, byId, _byName, classes, custom, damage, es, fromJson (+21 more)
 
 ### Community 30 - "spells_tab.dart"
-Cohesion: 0.10
-Nodes (19): auto, build, computed, createState, _ctl, dispose, e, editSlots (+11 more)
+Cohesion: 0.09
+Nodes (21): auto, build, computed, createState, _ctl, dispose, e, editSlots (+13 more)
 
 ### Community 31 - "StatelessWidget"
 Cohesion: 0.12
-Nodes (16): DieButton, DieShape, BulkSpellsDialog, PaletteSwatch, SettingsPage, _SkillTile, _EmptySlot, _Grimoire (+8 more)
+Nodes (16): ChoiceMiniCard, _EmptySlot, _HalfProfSwitches, DieButton, DieShape, BulkSpellsDialog, PaletteSwatch, SettingsPage (+8 more)
 
 ### Community 33 - "@visibleForTesting"
 Cohesion: 0.33
@@ -234,29 +238,25 @@ Nodes (3): mlKitEngine, ready, translator
 Cohesion: 0.05
 Nodes (33): _abbr, ability, _alias, b, FormulaTerm, formulaText, kind, max (+25 more)
 
-### Community 40 - "package:flutter/material.dart"
-Cohesion: 0.12
-Nodes (10): main, app, main, main, main, _front, href, id (+2 more)
-
 ### Community 41 - "ability_roll.dart"
-Cohesion: 0.11
-Nodes (14): _assign, build, createState, dispose, _formula, _invalid, res, rng (+6 more)
+Cohesion: 0.07
+Nodes (24): AppLang, d, fieldLabel, L, lang, _ovrName, _s, t (+16 more)
 
 ### Community 42 - "formula_builder.dart"
 Cohesion: 0.11
-Nodes (17): _add, _addAbility, _addDice, _addNumber, build, buildFormula, createState, dice (+9 more)
+Nodes (15): _add, _addAbility, _addDice, _addNumber, build, buildFormula, createState, dice (+7 more)
 
 ### Community 43 - "wikidot_test.dart"
-Cohesion: 0.29
-Nodes (6): class, href, id, listHtml, main, pageHtml
+Cohesion: 0.20
+Nodes (7): main, class, href, id, listHtml, main, pageHtml
 
 ### Community 44 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.13
-Nodes (7): main, main, main, main, main, skill, main
+Cohesion: 0.11
+Nodes (10): main, app, main, main, main, main, skill, main (+2 more)
 
 ### Community 45 - "combat_rolls.dart"
-Cohesion: 0.14
-Nodes (12): RollMode, Item, Spell, build, createState, mode, _slot, spell (+4 more)
+Cohesion: 0.10
+Nodes (13): RollMode, Item, Spell, build, createState, mode, _slot, spell (+5 more)
 
 ### Community 46 - "formula_items_test.dart"
 Cohesion: 0.18
@@ -267,28 +267,32 @@ Cohesion: 0.13
 Nodes (12): base, _beige, build, _cream, _ink, school, schoolColor, showSpellDialog (+4 more)
 
 ### Community 49 - "../i18n/l10n.dart"
-Cohesion: 0.13
-Nodes (5): build, createState, _mode, createState, _index
+Cohesion: 0.17
+Nodes (4): createState, HomePage, _HomePageState, _index
 
 ### Community 50 - "../state/app_state.dart"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (5): build, DndApp, load, main, state
 
-### Community 51 - "l10n.dart"
-Cohesion: 0.18
-Nodes (8): AppLang, d, fieldLabel, L, lang, _ovrName, _s, t
+### Community 51 - "choices.dart"
+Cohesion: 0.05
+Nodes (38): add, asi, cached, cachedClassData, choiceCounts, choiceKinds, choiceSlotCount, classSlug (+30 more)
 
 ### Community 52 - "bulk_spells_test.dart"
-Cohesion: 0.22
-Nodes (5): bulk, main, pages, tr, wd
+Cohesion: 0.12
+Nodes (8): bulk, main, pages, tr, wd, main, main, main
 
 ### Community 53 - "wikidot_class_test.dart"
-Cohesion: 0.09
-Nodes (20): class, classHtml, colspan, href, id, main, subclassHtml, class (+12 more)
+Cohesion: 0.07
+Nodes (25): _front, href, id, _lineage, main, class, classHtml, colspan (+17 more)
 
 ### Community 54 - "MaterialPageRoute"
 Cohesion: 0.40
 Nodes (4): build, build, openSpellEntry, build
+
+### Community 55 - "package:flutter/material.dart"
+Cohesion: 0.18
+Nodes (4): main, main, main, slots
 
 ### Community 57 - "wikidot_origin.dart"
 Cohesion: 0.04
@@ -296,31 +300,35 @@ Nodes (51): abilities, abilityIncreases, abilityText, _abilityWord, any, asi, ba
 
 ### Community 58 - "wikidot_options.dart"
 Cohesion: 0.06
-Nodes (34): ability, abilityAmount, abilityChoices, _bullets, flush, inc, lines, lv (+26 more)
+Nodes (34): ability, abilityAmount, abilityChoices, body, _bullets, flush, fromJson, heads (+26 more)
 
-### Community 59 - "palettes.dart"
-Cohesion: 0.15
-Nodes (11): darkTheme, id, lightTheme, p, Palette, paletteOf, palettes, scheme (+3 more)
+### Community 59 - "history_tab.dart"
+Cohesion: 0.12
+Nodes (14): build, createState, describe, _entityName, filterHistory, _fmt, _from, HistoryTab (+6 more)
+
+### Community 60 - "choices_test.dart"
+Cohesion: 0.14
+Nodes (11): WikiClass, WikiSubclass, class, colspan, gloom, gloomHtml, hexer, hexerHtml (+3 more)
 
 ## Knowledge Gaps
-- **917 isolated node(s):** `WikiSpellRow`, `WikiOptions`, `Wikidot`, `wikidotBase`, `wikidotClasses` (+912 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1048 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1027 isolated node(s):** `L`, `lang`, `_s`, `t`, `d` (+1022 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1200 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Spell` connect `combat_rolls.dart` to `spell_card.dart`, `spell_catalog_page.dart`, `spell_form_page.dart`, `spell_board.dart`, `spell.dart`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
-- **What connects `WikiSpellRow`, `WikiOptions`, `Wikidot` to the rest of the system?**
-  _917 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `WikiOption` connect `wikidot_options.dart` to `choice_board.dart`?**
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **What connects `L`, `lang`, `_s` to the rest of the system?**
+  _1027 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `widgets.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.037037037037037035 - nodes in this community are weakly interconnected._
-- **Why does `RollMode` connect `combat_rolls.dart` to `../i18n/l10n.dart`, `dice_tab.dart`, `dice.dart`?**
-  _High betweenness centrality (0.005) - this node is a cross-community bridge._
+- **Why does `WikiSubclass` connect `choices_test.dart` to `choices.dart`, `wikidot_class.dart`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `character.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
-- **Why does `SpellEntry` connect `spell_form_page.dart` to `spell_board.dart`, `spell.dart`, `spells_tab.dart`?**
-  _High betweenness centrality (0.005) - this node is a cross-community bridge._
+  _Cohesion score 0.03333333333333333 - nodes in this community are weakly interconnected._
+- **Why does `WikiClass` connect `choices_test.dart` to `choice_board.dart`, `wikidot_class.dart`?**
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **Should `app_state.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.03508771929824561 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.034482758620689655 - nodes in this community are weakly interconnected._

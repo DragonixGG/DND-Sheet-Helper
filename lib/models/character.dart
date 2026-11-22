@@ -110,6 +110,73 @@ class Trait {
       );
 }
 
+/// Elección de clase hecha al subir de nivel: pacto, invocación, maniobra, metamagia,
+/// estilo de combate, mejora de característica o dote, u otra escrita a mano.
+/// La subclase no va aquí (es el campo `subclass`) y las pericias tampoco (son `skillProf`).
+class ClassChoice {
+  ClassChoice({
+    required this.id,
+    required this.kind,
+    this.name = '',
+    this.cls = '',
+    this.level = 0,
+    this.source = '',
+    this.path = '',
+    this.prerequisite = '',
+    this.text = '',
+    this.detail = '',
+    this.note = '',
+  });
+
+  String id;
+
+  /// `pact`, `invocation`, `maneuver`, `metamagic`, `style`, `asi` (mejora o dote) u `other`.
+  String kind;
+  String name;
+
+  /// Clase que la da (para la multiclase) y nivel en que se ganó (0 = sin anotar).
+  String cls;
+  int level;
+
+  /// Libro y enlace de wikidot (`feat:alert`); vacíos si se escribió a mano.
+  String source, path;
+
+  /// Requisito y texto tal como estaban al elegirla (para verla sin conexión).
+  String prerequisite, text;
+
+  /// Lo elegido dentro de la opción (mejora de característica: "STR +2", "STR +1, DEX +1").
+  String detail;
+  String note;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'kind': kind,
+        'name': name,
+        if (cls.isNotEmpty) 'cls': cls,
+        if (level > 0) 'level': level,
+        if (source.isNotEmpty) 'source': source,
+        if (path.isNotEmpty) 'path': path,
+        if (prerequisite.isNotEmpty) 'prerequisite': prerequisite,
+        if (text.isNotEmpty) 'text': text,
+        if (detail.isNotEmpty) 'detail': detail,
+        if (note.isNotEmpty) 'note': note,
+      };
+
+  factory ClassChoice.fromJson(Map<String, dynamic> j) => ClassChoice(
+        id: _str(j['id']).isEmpty ? newId() : _str(j['id']),
+        kind: _str(j['kind']).isEmpty ? 'other' : _str(j['kind']),
+        name: _str(j['name']),
+        cls: _str(j['cls']),
+        level: _int(j['level'], 0),
+        source: _str(j['source']),
+        path: _str(j['path']),
+        prerequisite: _str(j['prerequisite']),
+        text: _str(j['text']),
+        detail: _str(j['detail']),
+        note: _str(j['note']),
+      );
+}
+
 /// Una entrada del historial de cambios importantes.
 class ChangeEntry {
   ChangeEntry({
@@ -180,7 +247,13 @@ class Character {
     List<SpellEntry>? spells,
     this.creating = false,
     this.slotsAuto = false,
-  })  : slots = slots ?? {},
+    List<ClassChoice>? choices,
+    Map<String, int>? choiceSlots,
+    Map<String, bool>? halfProf,
+  })  : choices = choices ?? [],
+        choiceSlots = choiceSlots ?? {},
+        halfProf = halfProf ?? {},
+        slots = slots ?? {},
         slotsUsed = slotsUsed ?? {},
         spells = spells ?? [],
         scores = scores ?? {for (final k in abilityKeys) k: 10},
@@ -222,6 +295,16 @@ class Character {
   Map<String, int> skillProf; // 0 ninguna, 1 competencia, 2 pericia
   List<Item> items;
   List<Trait> traits;
+
+  /// Elecciones de clase (invocaciones, dotes...). Ver [ClassChoice].
+  List<ClassChoice> choices;
+
+  /// Huecos de cada tipo de elección escritos a mano (0 o sin clave = según la clase).
+  Map<String, int> choiceSlots;
+
+  /// Aprendiz de todo (`jack`) y Atleta notable (`athlete`): true/false fija el valor;
+  /// sin clave = automático según clase, subclase y nivel.
+  Map<String, bool> halfProf;
 
   /// Personaje de prueba del usuario.
   factory Character.khorath() => Character(
@@ -333,6 +416,8 @@ class Character {
     switch (p) {
       case 'slots':
         return slots[int.tryParse(k)] ?? 0;
+      case 'choiceSlots':
+        return choiceSlots[k] ?? 0;
       case 'score':
         return scores[k];
       case 'ovr':
@@ -413,6 +498,14 @@ class Character {
     final p = id.substring(0, i);
     final k = id.substring(i + 1);
     switch (p) {
+      case 'choiceSlots':
+        final n = _int(v, 0);
+        if (n <= 0) {
+          choiceSlots.remove(k);
+        } else {
+          choiceSlots[k] = n;
+        }
+        break;
       case 'slots':
         final lvl = int.tryParse(k);
         if (lvl == null) break;
@@ -485,6 +578,9 @@ class Character {
         'skillProf': skillProf,
         'items': items.map((e) => e.toJson()).toList(),
         'traits': traits.map((e) => e.toJson()).toList(),
+        'choices': choices.map((e) => e.toJson()).toList(),
+        'choiceSlots': choiceSlots,
+        'halfProf': halfProf,
       };
 
   factory Character.fromJson(Map<String, dynamic> j) {
@@ -544,6 +640,16 @@ class Character {
         if (j['traits'] is List)
           for (final e in j['traits'] as List) Trait.fromJson(Map<String, dynamic>.from(e as Map)),
       ],
+      choices: [
+        if (j['choices'] is List)
+          for (final e in j['choices'] as List) ClassChoice.fromJson(Map<String, dynamic>.from(e as Map)),
+      ],
+      choiceSlots: intMap(j['choiceSlots']),
+      halfProf: {
+        if (j['halfProf'] is Map)
+          for (final e in (j['halfProf'] as Map).entries)
+            if (e.value is bool) e.key.toString(): e.value as bool,
+      },
     );
   }
 }

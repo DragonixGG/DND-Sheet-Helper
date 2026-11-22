@@ -224,6 +224,71 @@ const Map<String, List<String>> _s = {
     'Descarga la lista completa de dnd5e.wikidot.com (necesita internet una vez).'
   ],
   'wd_download': ['Download', 'Descargar'],
+  // Elecciones de clase (Fase 3, bloque 3)
+  'class_choices': ['Class choices', 'Elecciones de clase'],
+  'class_choice': ['Class choice', 'Elección de clase'],
+  'ck_pact': ['Pact Boon', 'Pacto'],
+  'ck_invocation': ['Invocations', 'Invocaciones'],
+  'ck_metamagic': ['Metamagic', 'Metamagia'],
+  'ck_maneuver': ['Maneuvers', 'Maniobras'],
+  'ck_style': ['Fighting Style', 'Estilo de combate'],
+  'ck_expertise': ['Expertise', 'Pericias'],
+  'ck_asi': ['Ability Score Improvement or feat', 'Mejora de característica o dote'],
+  'ck_other': ['Other choices', 'Otras elecciones'],
+  'ch_add_kind': ['Add a type of choice', 'Añadir un tipo de elección'],
+  'ch_need_class': [
+    'Write your class (in English, as on wikidot) to see how many choices you get.',
+    'Escribe tu clase (en inglés, como en wikidot) para ver cuántas elecciones te tocan.'
+  ],
+  'ch_get_d': [
+    'Download your class and subclass from dnd5e.wikidot.com to see how many choices you get and the options as cards (needs internet once).',
+    'Baja tu clase y subclase de dnd5e.wikidot.com para ver cuántas elecciones te tocan y las opciones como cartas (necesita internet una vez).'
+  ],
+  'ch_get': ['Download from wikidot', 'Bajar de wikidot'],
+  'ch_auto': ['Automatic', 'Automático'],
+  'jack': ['Jack of All Trades', 'Aprendiz de todo'],
+  'jack_d': [
+    'Half proficiency (rounded down) on checks without proficiency, initiative included',
+    'Media competencia (hacia abajo) en pruebas sin competencia, iniciativa incluida'
+  ],
+  'athlete': ['Remarkable Athlete', 'Atleta notable'],
+  'athlete_d': [
+    'Half proficiency (rounded up) on STR, DEX and CON checks without proficiency',
+    'Media competencia (hacia arriba) en pruebas de FUE, DES y CON sin competencia'
+  ],
+  'ch_pre_level': ['level %s', 'nivel %s'],
+  'ch_pre_pact': ['Pact of the %s', 'Pacto %s'],
+  'ch_pre_spell': ['knowing %s', 'conocer %s'],
+  'ch_pre_unmet': ['Prerequisite not met', 'Requisito sin cumplir'],
+  'ch_prereq': ['Prerequisite', 'Requisito'],
+  'ch_no_text': ['No text. Edit the card to write it.', 'Sin texto. Edita la carta para escribirlo.'],
+  'ch_asi': ['Ability Score Improvement', 'Mejora de característica'],
+  'ch_asi_hint': ['e.g. STR +2 or STR +1, DEX +1', 'p. ej. FUE +2 o FUE +1, DES +1'],
+  'ch_level': ['Level gained', 'Nivel en que se ganó'],
+  'ch_detail': ['What you picked', 'Lo elegido'],
+  'ch_text': ['Text', 'Texto'],
+  'ch_note': ['Note', 'Nota'],
+  'ch_remove': ['Remove', 'Quitar'],
+  'ch_edit': ['Edit', 'Editar'],
+  'ch_choose': ['Choose', 'Elegir'],
+  'ch_manual': ['Write by hand', 'Escribir a mano'],
+  'ch_no_prof': [
+    'Expertise: drag a skill you are proficient in. Its circle on the sheet shows the same.',
+    'Pericias: arrastra una habilidad en la que tengas competencia. Su círculo en la Hoja muestra lo mismo.'
+  ],
+  'ch_slots': ['Number of choices', 'Número de elecciones'],
+  'ch_slots_hint': ['0 = from your class', '0 = según tu clase'],
+  'ch_missing': ['%s left to choose', 'Faltan %s por elegir'],
+  'ch_extra': ['%s more than your class gives (that is fine if your DM allows it)', '%s más de las que da tu clase (vale si tu DM lo permite)'],
+  'ch_search': ['Search', 'Buscar'],
+  'ch_deck_empty': [
+    'No options downloaded. Tap an empty slot to write one by hand.',
+    'No hay opciones bajadas. Toca un hueco vacío para escribir una a mano.'
+  ],
+  'ch_deck_hint': [
+    'Long-press and drag a card to a slot to choose it; drag it back here to remove it. Tap to read it.',
+    'Mantén pulsada una carta y arrástrala a un hueco para elegirla; devuélvela aquí para quitarla. Tócala para leerla.'
+  ],
   'bulk_spells': ['Download all wikidot spells', 'Bajar todos los hechizos de wikidot'],
   'bulk_d': [
     'Downloads every spell page from dnd5e.wikidot.com and translates them to Spanish on the phone, so they all work offline. It takes a while: keep the app open. The first time, the Spanish model (~30 MB) is downloaded. If you cancel or it fails, it resumes where it stopped.',

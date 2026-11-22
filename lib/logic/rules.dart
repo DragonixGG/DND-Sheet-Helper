@@ -15,9 +15,44 @@ int profBonus(Character c) {
 int saveBonus(Character c, String k) =>
     c.overrides['save:$k'] ?? abilityMod(c, k) + (c.saveProf.contains(k) ? profBonus(c) : 0);
 
-int skillBonus(Character c, SkillDef s) =>
-    c.overrides['skill:${s.key}'] ??
-    abilityMod(c, s.ability) + profBonus(c) * (c.skillProf[s.key] ?? 0);
+int skillBonus(Character c, SkillDef s) {
+  final manual = c.overrides['skill:${s.key}'];
+  if (manual != null) return manual;
+  final prof = c.skillProf[s.key] ?? 0;
+  return abilityMod(c, s.ability) + (prof > 0 ? profBonus(c) * prof : halfProfBonus(c, s.ability));
+}
+
+/// Aprendiz de todo (Bardo 2+): media competencia (abajo) en pruebas sin competencia.
+bool jackOfAllTrades(Character c) {
+  final manual = c.halfProf['jack'];
+  if (manual != null) return manual;
+  final cls = c.className.trim().toLowerCase();
+  return (cls == 'bard' || cls == 'bardo') && c.level >= 2;
+}
+
+/// Atleta notable (Campeón 7+): media competencia (arriba) en pruebas de FUE, DES y CON sin competencia.
+bool remarkableAthlete(Character c) {
+  final manual = c.halfProf['athlete'];
+  if (manual != null) return manual;
+  final sub = c.subclass.trim().toLowerCase();
+  return (sub.contains('champion') || sub.contains('campeón') || sub.contains('campeon')) && c.level >= 7;
+}
+
+/// Lo que suman Aprendiz de todo o Atleta notable a una prueba de [ability] sin competencia
+/// (habilidades, pruebas de atributo e iniciativa). Si se dan los dos, cuenta el mayor.
+int halfProfBonus(Character c, String ability) {
+  final pb = profBonus(c);
+  var best = 0;
+  if (jackOfAllTrades(c)) best = pb ~/ 2;
+  if (remarkableAthlete(c) && const {'str', 'dex', 'con'}.contains(ability)) {
+    final up = (pb + 1) ~/ 2;
+    if (up > best) best = up;
+  }
+  return best;
+}
+
+/// Prueba de atributo (sin habilidad): modificador + Aprendiz de todo o Atleta notable.
+int checkBonus(Character c, String ability) => abilityMod(c, ability) + halfProfBonus(c, ability);
 
 /// Ataque de hechizo = competencia + característica de lanzamiento (o valor manual).
 int spellAttackBonus(Character c) =>
@@ -398,7 +433,8 @@ String _tidy(String s) {
   return (cantrips, spells[l - 1]);
 }
 
-int initiative(Character c) => c.overrides['init'] ?? abilityMod(c, 'dex');
+/// Iniciativa: manual > DES + Aprendiz de todo o Atleta notable (es una prueba de DES).
+int initiative(Character c) => c.overrides['init'] ?? checkBonus(c, 'dex');
 
 int passivePerception(Character c) {
   final perception = skillDefs.firstWhere((s) => s.key == 'perception');

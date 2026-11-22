@@ -89,7 +89,7 @@ class _DiceTabState extends State<DiceTab> {
         _chips([(L.t('f_init'), initiative(c))]),
 
         SectionTitle(L.t('abilities')),
-        _chips([for (final k in abilityKeys) (L.t('ab_$k'), abilityMod(c, k))]),
+        _chips([for (final k in abilityKeys) (L.t('ab_$k'), checkBonus(c, k))]),
 
         SectionTitle(L.t('saves')),
         _chips([for (final k in abilityKeys) ('${L.t('ab_$k')} (${L.t('save_short')})', saveBonus(c, k))]),

@@ -141,13 +141,14 @@ List<WikiFeature> _bullets(String text) {
 
   for (final line in text.split('\n')) {
     final s = line.trim();
-    final m = RegExp(r'^•\s*([^.]{1,60})\.\s*(.*)$').firstMatch(s);
+    // "• Nombre. Texto", o "• Pact of the Blade" sola (el texto va en las viñetas de debajo).
+    final m = RegExp(r'^•\s*([^.]{1,60})(?:\.\s*(.*))?$').firstMatch(s);
     if (m != null && m.group(1)!.trim().split(RegExp(r'\s+')).length <= 6) {
       flush();
       name = m.group(1)!.trim();
       lines
         ..clear()
-        ..add(m.group(2)!.trim());
+        ..add((m.group(2) ?? '').trim());
     } else if (name != null) {
       lines.add(s);
     }
@@ -189,20 +190,38 @@ List<WikiOption> parseOptionPage(String html) {
   return out;
 }
 
-/// Opciones en viñetas dentro de un rasgo de clase (Metamagic, Fighting Style).
-/// "Archery (PHB)" → nombre "Archery", libro "PHB".
-List<WikiOption> optionsFromFeature(WikiFeature feature) => [
-      for (final b in _bullets(feature.text))
-        () {
-          final m = RegExp(r'^(.*?)\s*\(([^)]+)\)$').firstMatch(b.name);
-          return WikiOption(
-            name: m == null ? b.name : m.group(1)!,
-            source: m == null ? '' : m.group(2)!,
-            text: b.text,
-            ua: m != null && m.group(2)!.toUpperCase() == 'UA',
-          );
-        }(),
-    ];
+/// Opciones en viñetas dentro de un rasgo de clase (Metamagic, Fighting Style, Pact Boon).
+/// "Archery (PHB)" → nombre "Archery", libro "PHB". Una viñeta "Prerequisite: ..." es el
+/// requisito de la opción anterior.
+List<WikiOption> optionsFromFeature(WikiFeature feature) {
+  final out = <WikiOption>[];
+  for (final b in _bullets(feature.text)) {
+    if (b.name.toLowerCase().startsWith('prerequisite') && out.isNotEmpty) {
+      final prev = out.removeLast();
+      final pre = b.name.substring(b.name.indexOf(':') + 1).trim();
+      final p = _prereq(pre, '');
+      out.add(WikiOption(
+        name: prev.name,
+        source: prev.source,
+        text: [prev.text, b.text].where((t) => t.isNotEmpty).join('\n\n'),
+        ua: prev.ua,
+        prerequisite: pre,
+        minLevel: p.level,
+        prereqPact: p.pact,
+        prereqAbility: p.ability,
+      ));
+      continue;
+    }
+    final m = RegExp(r'^(.*?)\s*\(([^)]+)\)$').firstMatch(b.name);
+    out.add(WikiOption(
+      name: m == null ? b.name : m.group(1)!,
+      source: m == null ? '' : m.group(2)!,
+      text: b.text,
+      ua: m != null && m.group(2)!.toUpperCase() == 'UA',
+    ));
+  }
+  return out;
+}
 
 /// Lista de dotes de la portada (enlaces `/feat:x`), sin texto: cada página se baja aparte.
 List<WikiOption> parseFeatList(String frontHtml) {

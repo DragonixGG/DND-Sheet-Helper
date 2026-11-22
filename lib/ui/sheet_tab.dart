@@ -7,6 +7,7 @@ import '../logic/rules.dart';
 import '../models/character.dart';
 import '../state/app_state.dart';
 import 'ability_roll.dart';
+import 'choice_board.dart';
 import 'widgets.dart';
 import 'wiki_picker.dart';
 
@@ -119,6 +120,9 @@ class SheetTab extends StatelessWidget {
 
         SectionTitle(L.t('skills')),
         for (final s in skillDefs) _SkillTile(s),
+
+        // Elecciones de clase (invocaciones, dotes...) como cartas.
+        const ChoiceBoard(),
 
         SectionTitle(L.t('lore')),
         const _LoreNotebook(),
