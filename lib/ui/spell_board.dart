@@ -424,17 +424,29 @@ class _Grimoire extends StatelessWidget {
     final st = AppScope.of(context);
     final cs = Theme.of(context).colorScheme;
     final cards = [...st.grimoire(cantrip: true), ...st.grimoire(cantrip: false)];
+    final hidden = st.settings.hiddenDecks.contains('grimoire');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionTitle(
           '${L.t('grimoire')} (${cards.length})',
-          trailing: TextButton.icon(
-            icon: const Icon(Icons.auto_stories, size: 18),
-            label: Text(L.t('catalog')),
-            onPressed: () => _openCatalog(context),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.auto_stories, size: 18),
+                label: Text(L.t('catalog')),
+                onPressed: () => _openCatalog(context),
+              ),
+              IconButton(
+                tooltip: L.t(hidden ? 'deck_show' : 'deck_hide'),
+                icon: Icon(hidden ? Icons.expand_more : Icons.expand_less),
+                onPressed: () => st.toggleDeck('grimoire'),
+              ),
+            ],
           ),
         ),
+        if (!hidden) ...[
         DragTarget<String>(
           // Soltar aquí una carta preparada la devuelve al grimorio.
           onWillAcceptWithDetails: (d) => st.entry(d.data)?.prepared ?? false,
@@ -478,6 +490,7 @@ class _Grimoire extends StatelessWidget {
           child: Text(cards.isEmpty ? L.d('empty_grimoire') : L.d('grimoire_hint'),
               style: Theme.of(context).textTheme.bodySmall),
         ),
+        ],
       ],
     );
   }

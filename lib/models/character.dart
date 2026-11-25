@@ -110,6 +110,22 @@ class Trait {
       );
 }
 
+/// Página (pestaña) de la libreta del jugador. El título vacío se muestra como "Notas" o "Página N".
+class LorePage {
+  LorePage({String? id, this.title = '', this.text = ''}) : id = id ?? newId();
+  String id;
+  String title;
+  String text;
+
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'text': text};
+
+  factory LorePage.fromJson(Map<String, dynamic> j) => LorePage(
+        id: _str(j['id']).isEmpty ? newId() : _str(j['id']),
+        title: _str(j['title']),
+        text: _str(j['text']),
+      );
+}
+
 /// Elección de clase hecha al subir de nivel: pacto, invocación, maniobra, metamagia,
 /// estilo de combate, mejora de característica o dote, u otra escrita a mano.
 /// La subclase no va aquí (es el campo `subclass`) y las pericias tampoco (son `skillProf`).
@@ -238,7 +254,8 @@ class Character {
     Map<String, int>? skillProf,
     List<Item>? items,
     List<Trait>? traits,
-    this.lore = '',
+    String lore = '',
+    List<LorePage>? lorePages,
     this.castAbility = 'cha',
     this.cantripSlots = 0,
     this.preparedSlots = 0,
@@ -250,7 +267,8 @@ class Character {
     List<ClassChoice>? choices,
     Map<String, int>? choiceSlots,
     Map<String, bool>? halfProf,
-  })  : choices = choices ?? [],
+  })  : lorePages = lorePages ?? [if (lore.isNotEmpty) LorePage(text: lore)],
+        choices = choices ?? [],
         choiceSlots = choiceSlots ?? {},
         halfProf = halfProf ?? {},
         slots = slots ?? {},
@@ -265,8 +283,26 @@ class Character {
 
   String name, className, subclass, race, background, alignment, hitDice, acFormula, notes;
 
-  /// Libreta libre del jugador (historia, lore, apuntes). No se registra en el historial.
-  String lore;
+  /// Libreta libre del jugador (historia, lore, apuntes), en varias páginas con pestañas.
+  /// No se registra en el historial. Hasta la v10 era un solo texto ('lore').
+  List<LorePage> lorePages;
+
+  /// Texto de la primera página (la libreta de antes de las pestañas).
+  String get lore => lorePages.isEmpty ? '' : lorePages.first.text;
+  set lore(String v) {
+    if (lorePages.isEmpty) {
+      if (v.isEmpty) return;
+      lorePages.add(LorePage());
+    }
+    lorePages.first.text = v;
+  }
+
+  LorePage? lorePage(String id) {
+    for (final p in lorePages) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
 
   /// Hoja en creación: no se pide la razón de los cambios hasta pulsar "Terminar creación".
   bool creating;
@@ -414,6 +450,10 @@ class Character {
     final p = id.substring(0, i);
     final k = id.substring(i + 1);
     switch (p) {
+      case 'loreText':
+        return lorePage(k)?.text ?? '';
+      case 'loreTitle':
+        return lorePage(k)?.title ?? '';
       case 'slots':
         return slots[int.tryParse(k)] ?? 0;
       case 'choiceSlots':
@@ -498,6 +538,12 @@ class Character {
     final p = id.substring(0, i);
     final k = id.substring(i + 1);
     switch (p) {
+      case 'loreText':
+        lorePage(k)?.text = _str(v);
+        return;
+      case 'loreTitle':
+        lorePage(k)?.title = _str(v);
+        return;
       case 'choiceSlots':
         final n = _int(v, 0);
         if (n <= 0) {
@@ -556,7 +602,8 @@ class Character {
         'hitDice': hitDice,
         'acFormula': acFormula,
         'notes': notes,
-        'lore': lore,
+        'lore': lore, // primera página, para versiones anteriores de la app
+        'lorePages': lorePages.map((e) => e.toJson()).toList(),
         'creating': creating,
         'castAbility': castAbility,
         'cantripSlots': cantripSlots,
@@ -607,6 +654,12 @@ class Character {
       acFormula: _str(j['acFormula']),
       notes: _str(j['notes']),
       lore: _str(j['lore']),
+      lorePages: j['lorePages'] is List
+          ? [
+              for (final e in j['lorePages'] as List)
+                if (e is Map) LorePage.fromJson(Map<String, dynamic>.from(e)),
+            ]
+          : null,
       creating: j['creating'] == true,
       castAbility: abilityKeys.contains(j['castAbility']) ? j['castAbility'] as String : 'cha',
       cantripSlots: _int(j['cantripSlots'], 0),

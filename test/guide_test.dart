@@ -23,7 +23,7 @@ void main() {
     // El ajuste se guarda y se lee.
     expect(Settings.fromJson(st.settings.toJson()).guideSeen, isTrue);
     expect(Settings.fromJson({}).guideSeen, isFalse);
-    expect(st.toSaveJson()['dataVersion'], 10);
+    expect(st.toSaveJson()['dataVersion'], AppState.dataVersion);
   });
 
   testWidgets('instalación nueva: la guía sale primero; al saltarla, la bienvenida', (tester) async {

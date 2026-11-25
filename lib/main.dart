@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'data/bulk_spells.dart';
+import 'data/foreground_keeper.dart';
 import 'data/mlkit_engine.dart';
 import 'data/translator.dart';
 import 'state/app_state.dart';
@@ -10,6 +12,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Traducción automática de hechizos sin traducción de fábrica (wikidot, propios).
   AutoTranslator.instance.engine = mlKitEngine();
+  // La descarga en lote sigue al salir de la app (servicio con notificación).
+  BulkSpells.instance.keepAlive = ForegroundKeeper();
   final state = AppState();
   await state.load();
   runApp(DndApp(state: state));

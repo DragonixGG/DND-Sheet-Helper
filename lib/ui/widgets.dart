@@ -48,7 +48,8 @@ Future<String?> askReason(BuildContext context) {
 }
 
 /// Muestra la tirada: un dado dibujado que rueda y, al detenerse, el total y los detalles.
-void showRoll(BuildContext context, RollResult? r) {
+/// Con [reroll] la ventana tiene un botón para repetir la tirada sin cerrarla.
+void showRoll(BuildContext context, RollResult? r, {RollResult? Function()? reroll}) {
   if (r == null) {
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
@@ -58,25 +59,38 @@ void showRoll(BuildContext context, RollResult? r) {
   final animate = AppScope.of(context).settings.animations;
   showDialog<void>(
     context: context,
-    builder: (_) => _RollDialog(r: r, animate: animate),
+    builder: (_) => _RollDialog(r: r, animate: animate, reroll: reroll),
   );
 }
 
 class _RollDialog extends StatefulWidget {
-  const _RollDialog({required this.r, required this.animate});
+  const _RollDialog({required this.r, required this.animate, this.reroll});
   final RollResult r;
   final bool animate;
+  final RollResult? Function()? reroll;
 
   @override
   State<_RollDialog> createState() => _RollDialogState();
 }
 
 class _RollDialogState extends State<_RollDialog> {
-  late bool _done = widget.r.diceSides.isEmpty;
+  late RollResult _r = widget.r;
+  late bool _done = _r.diceSides.isEmpty;
+  int _turn = 0; // cambia la clave de los dados para que vuelvan a rodar
+
+  void _reroll() {
+    final r = widget.reroll?.call();
+    if (r == null) return;
+    setState(() {
+      _r = r;
+      _done = r.diceSides.isEmpty;
+      _turn++;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final r = widget.r;
+    final r = _r;
     final cs = Theme.of(context).colorScheme;
     final color = r.nat20 ? Colors.green.shade700 : (r.nat1 ? cs.error : cs.primary);
     return AlertDialog(
@@ -92,6 +106,7 @@ class _RollDialogState extends State<_RollDialog> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: DiceTray(
+                  key: ValueKey(_turn),
                   rolls: [r],
                   animate: widget.animate,
                   maxSize: 110,
@@ -141,6 +156,12 @@ class _RollDialogState extends State<_RollDialog> {
         ),
       ),
       actions: [
+        if (widget.reroll != null)
+          TextButton.icon(
+            icon: const Icon(Icons.refresh),
+            label: Text(L.t('reroll')),
+            onPressed: _done ? _reroll : null,
+          ),
         TextButton(onPressed: () => Navigator.pop(context), child: Text(L.t('close'))),
       ],
     );
@@ -149,20 +170,28 @@ class _RollDialogState extends State<_RollDialog> {
 
 /// Varias tiradas a la vez (ej. los rayos de Eldritch Blast): todos los dados ruedan juntos
 /// y debajo sale cada resultado. Con [showSum] se muestra además la suma (daño total).
+/// Con [reroll] hay un botón para repetirlas todas. Con [onHits] (ataques de varios rayos)
+/// cada resultado lleva una casilla "Impacta" y un botón tira el daño de los marcados.
 void showRolls(
   BuildContext context,
   String title,
   List<RollResult?> results, {
   String itemLabel = '',
   bool showSum = false,
+  List<RollResult?> Function()? reroll,
+  void Function(int hits)? onHits,
 }) {
   final rs = results.whereType<RollResult>().toList();
   if (rs.isEmpty) {
     showRoll(context, null);
     return;
   }
-  if (rs.length == 1) {
-    showRoll(context, rs.first);
+  if (rs.length == 1 && onHits == null) {
+    showRoll(
+      context,
+      rs.first,
+      reroll: reroll == null ? null : () => reroll().whereType<RollResult>().firstOrNull,
+    );
     return;
   }
   final animate = AppScope.of(context).settings.animations;
@@ -174,6 +203,8 @@ void showRolls(
       animate: animate,
       itemLabel: itemLabel,
       showSum: showSum,
+      reroll: reroll,
+      onHits: onHits,
     ),
   );
 }
@@ -185,32 +216,48 @@ class _MultiRollDialog extends StatefulWidget {
     required this.animate,
     required this.itemLabel,
     required this.showSum,
+    this.reroll,
+    this.onHits,
   });
   final String title;
   final List<RollResult> rs;
   final bool animate;
   final String itemLabel;
   final bool showSum;
+  final List<RollResult?> Function()? reroll;
+  final void Function(int hits)? onHits;
 
   @override
   State<_MultiRollDialog> createState() => _MultiRollDialogState();
 }
 
 class _MultiRollDialogState extends State<_MultiRollDialog> {
-  int _pending = 0;
+  late List<RollResult> _rs = widget.rs;
+  late List<bool> _hit = _defaultHits(_rs);
+  late bool _done = !_rs.any((r) => r.diceSides.isNotEmpty);
+  int _turn = 0; // cambia la clave de los dados para que vuelvan a rodar
 
-  @override
-  void initState() {
-    super.initState();
-    _pending = widget.rs.any((r) => r.diceSides.isNotEmpty) ? 1 : 0;
+  // Por defecto impactan todos menos el 1 natural (la CA del objetivo la sabe el DM).
+  static List<bool> _defaultHits(List<RollResult> rs) => [for (final r in rs) !r.nat1];
+
+  void _reroll() {
+    final rs = widget.reroll?.call().whereType<RollResult>().toList() ?? const <RollResult>[];
+    if (rs.isEmpty) return;
+    setState(() {
+      _rs = rs;
+      _hit = _defaultHits(rs);
+      _done = !rs.any((r) => r.diceSides.isNotEmpty);
+      _turn++;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     Color colorOf(RollResult r) => r.nat20 ? Colors.green.shade700 : (r.nat1 ? cs.error : cs.primary);
-    final done = _pending <= 0;
-    final sum = widget.rs.fold<int>(0, (a, r) => a + r.total);
+    final done = _done;
+    final sum = _rs.fold<int>(0, (a, r) => a + r.total);
+    final hits = _hit.where((h) => h).length;
     return AlertDialog(
       title: Text(widget.title, textAlign: TextAlign.center),
       content: SingleChildScrollView(
@@ -218,12 +265,13 @@ class _MultiRollDialogState extends State<_MultiRollDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             DiceTray(
-              rolls: widget.rs,
+              key: ValueKey(_turn),
+              rolls: _rs,
               animate: widget.animate,
               maxSize: 64,
               colorOf: colorOf,
               onDone: () {
-                if (mounted) setState(() => _pending = 0);
+                if (mounted) setState(() => _done = true);
               },
             ),
             Opacity(
@@ -231,21 +279,37 @@ class _MultiRollDialogState extends State<_MultiRollDialog> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (var i = 0; i < widget.rs.length; i++)
+                  for (var i = 0; i < _rs.length; i++)
                     ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       leading: Text('${widget.itemLabel} ${i + 1}'.trim(),
                           style: Theme.of(context).textTheme.labelLarge),
                       title: Text(
-                        '${widget.rs[i].total}'
-                        '${widget.rs[i].nat20 ? '  ${L.t('nat20')}' : (widget.rs[i].nat1 ? '  ${L.t('nat1')}' : '')}',
+                        '${_rs[i].total}'
+                        '${_rs[i].nat20 ? '  ${L.t('nat20')}' : (_rs[i].nat1 ? '  ${L.t('nat1')}' : '')}',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: colorOf(widget.rs[i]),
+                              color: colorOf(_rs[i]),
                             ),
                       ),
-                      subtitle: Text('${widget.rs[i].formula}  ·  ${widget.rs[i].detail}'),
+                      subtitle: Text('${_rs[i].formula}  ·  ${_rs[i].detail}'),
+                      trailing: widget.onHits == null
+                          ? null
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  height: 28,
+                                  child: Checkbox(
+                                    value: _hit[i],
+                                    onChanged: done ? (v) => setState(() => _hit[i] = v ?? false) : null,
+                                  ),
+                                ),
+                                Text(L.t('hit'), style: Theme.of(context).textTheme.labelSmall),
+                              ],
+                            ),
+                      onTap: widget.onHits == null || !done ? null : () => setState(() => _hit[i] = !_hit[i]),
                     ),
                   if (widget.showSum) ...[
                     const Divider(),
@@ -259,7 +323,24 @@ class _MultiRollDialogState extends State<_MultiRollDialog> {
         ),
       ),
       actions: [
+        if (widget.reroll != null)
+          TextButton.icon(
+            icon: const Icon(Icons.refresh),
+            label: Text(L.t('reroll')),
+            onPressed: done ? _reroll : null,
+          ),
         TextButton(onPressed: () => Navigator.pop(context), child: Text(L.t('close'))),
+        if (widget.onHits != null)
+          FilledButton.icon(
+            icon: const Icon(Icons.bolt),
+            label: Text(L.t('roll_hits').replaceAll('%s', '$hits')),
+            onPressed: done && hits > 0
+                ? () {
+                    Navigator.pop(context);
+                    widget.onHits!(hits);
+                  }
+                : null,
+          ),
       ],
     );
   }

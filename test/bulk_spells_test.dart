@@ -9,6 +9,16 @@ import 'package:hoja_dnd/ui/settings_page.dart';
 
 import 'wikidot_test.dart' show listHtml, pageHtml;
 
+class _FakeKeepAlive implements BulkKeepAlive {
+  final calls = <String>[];
+  @override
+  Future<void> start(String title, String text) async => calls.add('start');
+  @override
+  Future<void> update(String title, String text) async => calls.add('update');
+  @override
+  Future<void> stop() async => calls.add('stop');
+}
+
 void main() {
   final wd = Wikidot.instance;
   final tr = AutoTranslator.instance;
@@ -49,6 +59,29 @@ void main() {
     await bulk.start();
     expect(pages, 3);
     expect(bulk.phase, BulkPhase.done);
+  });
+
+  test('el servicio en primer plano empieza con la descarga y se para al terminar o cancelar', () async {
+    final keep = _FakeKeepAlive();
+    bulk.keepAlive = keep;
+    addTearDown(() => bulk.keepAlive = null);
+    await bulk.start();
+    expect(keep.calls.first, 'start');
+    expect(keep.calls, contains('update'));
+    expect(keep.calls.last, 'stop');
+
+    keep.calls.clear();
+    wd
+      ..rows = []
+      ..spells = {}
+      ..fetcher = (uri) async {
+        if (!uri.path.contains('spell:')) return listHtml;
+        bulk.cancel();
+        return pageHtml;
+      };
+    await bulk.start();
+    expect(bulk.phase, BulkPhase.cancelled);
+    expect(keep.calls.last, 'stop');
   });
 
   test('cancelar y retomar: sigue donde se quedó', () async {

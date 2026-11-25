@@ -22,7 +22,8 @@ class Settings {
     this.spellCards = true,
     this.palette = 'classic',
     this.guideSeen = false,
-  });
+    Set<String>? hiddenDecks,
+  }) : hiddenDecks = hiddenDecks ?? {};
   AppLang lang;
   bool logHp;
   bool haptics;
@@ -37,6 +38,9 @@ class Settings {
   /// Guía de la app vista (o saltada). Solo se muestra sola en una instalación nueva.
   bool guideSeen;
 
+  /// Mazos de cartas plegados: tipos de elección de la Hoja y 'grimoire' (Hechizos).
+  Set<String> hiddenDecks;
+
   Map<String, dynamic> toJson() => {
         'lang': lang.name,
         'logHp': logHp,
@@ -45,6 +49,7 @@ class Settings {
         'spellCards': spellCards,
         'palette': palette,
         'guideSeen': guideSeen,
+        'hiddenDecks': hiddenDecks.toList(),
       };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -58,6 +63,11 @@ class Settings {
         spellCards: j['spellCards'] != false,
         palette: j['palette'] is String ? j['palette'] as String : 'classic',
         guideSeen: j['guideSeen'] == true,
+        hiddenDecks: {
+          if (j['hiddenDecks'] is List)
+            for (final k in j['hiddenDecks'] as List)
+              if (k is String) k,
+        },
       );
 }
 
@@ -134,7 +144,9 @@ class AppState extends ChangeNotifier {
   /// v9: los personajes llevan 'choices' (elecciones de clase), 'choiceSlots' y 'halfProf';
   /// los guardados empiezan sin elecciones y con los cálculos en automático.
   /// v10: los ajustes llevan 'guideSeen'; quien ya usaba la app no ve la guía al abrirla.
-  static const dataVersion = 10;
+  /// v11: la libreta pasa a tener páginas ('lorePages'); el texto de 'lore' es la primera
+  /// (la conversión la hace `Character.fromJson`, aquí no hay nada que corregir).
+  static const dataVersion = 11;
 
   Future<void> load() async {
     await SpellCatalog.load();
@@ -318,12 +330,33 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
+  /// Libreta: añade una página vacía y devuelve su id (sin historial, como el texto).
+  String addLorePage() {
+    final p = LorePage();
+    character.lorePages.add(p);
+    _changed();
+    return p.id;
+  }
+
+  void deleteLorePage(String id) {
+    character.lorePages.removeWhere((p) => p.id == id);
+    _changed();
+  }
+
+  /// Pliega o despliega un mazo de cartas (se recuerda).
+  void toggleDeck(String key) {
+    if (!settings.hiddenDecks.remove(key)) settings.hiddenDecks.add(key);
+    _changed();
+  }
+
   // ---------- Cambios con historial ----------
 
   /// Los PV y la inspiraciÃ³n solo se registran si el usuario lo activa.
   bool isLogged(String id) {
     if (id == 'inspiration' ||
         id == 'lore' ||
+        id.startsWith('loreText:') ||
+        id.startsWith('loreTitle:') ||
         id == 'castAbility' ||
         id == 'cantripSlots' ||
         id == 'preparedSlots' ||

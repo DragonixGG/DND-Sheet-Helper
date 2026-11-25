@@ -47,27 +47,27 @@ class WeaponRollCard extends StatelessWidget {
                 FilledButton.icon(
                   icon: const Icon(Icons.casino),
                   label: Text('${L.t('attack')} ${sign(bonus)}'),
-                  onPressed: () => showRoll(
-                    context,
-                    st.doRoll(
-                      '1d20${sign(bonus)}',
-                      label: '${w.name} (${L.t('attack')})',
-                      mode: mode,
-                      nat20Note: w.nat20Damage == null
-                          ? null
-                          : '${L.t('nat20_damage')}: ${w.nat20Damage}',
-                    ),
-                  ),
+                  onPressed: () {
+                    RollResult? roll() => st.doRoll(
+                          '1d20${sign(bonus)}',
+                          label: '${w.name} (${L.t('attack')})',
+                          mode: mode,
+                          nat20Note: w.nat20Damage == null
+                              ? null
+                              : '${L.t('nat20_damage')}: ${w.nat20Damage}',
+                        );
+                    showRoll(context, roll(), reroll: roll);
+                  },
                 ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.bolt),
                   label: Text(L.t('damage')),
                   onPressed: w.damage.isEmpty
                       ? null
-                      : () => showRoll(
-                            context,
-                            st.doRoll(w.damage, label: '${w.name} (${L.t('damage')})'),
-                          ),
+                      : () {
+                          RollResult? roll() => st.doRoll(w.damage, label: '${w.name} (${L.t('damage')})');
+                          showRoll(context, roll(), reroll: roll);
+                        },
                 ),
               ],
             ),
@@ -142,25 +142,27 @@ class _SpellRollCardState extends State<SpellRollCard> {
     final alt = cantrip ? altDamage(c, s) : upcastFormula(altDamage(c, s), up);
     final times = beams > 1 ? ' ×$beams' : '';
 
-    // Un solo botón tira todos los rayos a la vez (cada uno con su d20 y su daño).
-    void rollAttack() {
-      final label = '$name (${L.t('attack')})';
-      showRolls(
-        context,
-        label,
-        [for (var i = 0; i < beams; i++) st.doRoll('1d20${sign(bonus)}', label: label, mode: mode)],
-        itemLabel: L.t('beam'),
-      );
+    // Tira [n] veces el daño (un dado por rayo) y lo suma.
+    void rollDamage(String formula, {String extra = '', int? n}) {
+      final count = n ?? beams;
+      final label = '$name (${L.t('damage')}${extra.isEmpty ? '' : ', $extra'})';
+      List<RollResult?> roll() => [for (var i = 0; i < count; i++) st.doRoll(formula, label: label)];
+      showRolls(context, label, roll(), itemLabel: L.t('beam'), showSum: true, reroll: roll);
     }
 
-    void rollDamage(String formula, {String extra = ''}) {
-      final label = '$name (${L.t('damage')}${extra.isEmpty ? '' : ', $extra'})';
+    // Un solo botón tira los ataques de todos los rayos. Con varios rayos se marcan los que
+    // impactan y el daño se tira solo para esos (en dos pasos).
+    void rollAttack() {
+      final label = '$name (${L.t('attack')})';
+      List<RollResult?> roll() =>
+          [for (var i = 0; i < beams; i++) st.doRoll('1d20${sign(bonus)}', label: label, mode: mode)];
       showRolls(
         context,
         label,
-        [for (var i = 0; i < beams; i++) st.doRoll(formula, label: label)],
+        roll(),
         itemLabel: L.t('beam'),
-        showSum: true,
+        reroll: roll,
+        onHits: beams > 1 && dmg.isNotEmpty ? (hits) => rollDamage(dmg, n: hits) : null,
       );
     }
 

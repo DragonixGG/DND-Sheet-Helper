@@ -31,7 +31,7 @@
   "29": "spell.dart",
   "30": "spells_tab.dart",
   "31": "StatelessWidget",
-  "32": "AppState",
+  "32": "ChangeNotifier",
   "33": "@visibleForTesting",
   "34": "build.ps1",
   "35": "gear_tab.dart",
@@ -54,7 +54,7 @@
   "52": "package:hoja_dnd/i18n/l10n.dart",
   "53": "wikidot_class_test.dart",
   "54": "MaterialPageRoute",
-  "55": "package:flutter_test/flutter_test.dart",
+  "55": "package:flutter/material.dart",
   "56": "creator_test.dart",
   "57": "wikidot_origin.dart",
   "58": "wikidot_options.dart",
@@ -67,6 +67,9 @@
   "65": "String source, prerequisite,",
   "66": "palettes.dart",
   "67": "Map",
-  "68": "level_up_test.dart",
-  "69": "LevelUpPage"
+  "68": "package:hoja_dnd/models/character.dart",
+  "69": "LevelUpPage",
+  "70": "history_tab.dart",
+  "71": "foreground_keeper.dart",
+  "72": "AppState"
 }

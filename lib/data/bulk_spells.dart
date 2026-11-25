@@ -5,6 +5,14 @@ import '../i18n/spell_view.dart';
 import 'translator.dart';
 import 'wikidot.dart';
 
+/// Lo que mantiene viva la app mientras dura la descarga (en el móvil, un servicio de
+/// Android con notificación; en los tests, nada).
+abstract class BulkKeepAlive {
+  Future<void> start(String title, String text);
+  Future<void> update(String title, String text);
+  Future<void> stop();
+}
+
 enum BulkPhase { idle, list, download, translate, done, cancelled, error }
 
 /// Descarga y traducción de una vez de todos los hechizos de wikidot (Ajustes).
@@ -27,6 +35,25 @@ class BulkSpells extends ChangeNotifier {
   int failed = 0;
   String error = '';
   bool _cancel = false;
+
+  /// Se asigna al arrancar la app (`ForegroundKeeper`).
+  BulkKeepAlive? keepAlive;
+  int _lastNotified = -1;
+
+  String get _progressText => switch (phase) {
+        BulkPhase.list => L.t('bulk_list'),
+        BulkPhase.translate => L.t('bulk_translating').replaceAll('%a', '$done').replaceAll('%b', '$total'),
+        _ => L.t('bulk_downloading').replaceAll('%a', '$done').replaceAll('%b', '$total'),
+      };
+
+  /// Progreso en la notificación, cada 10 hechizos (y al cambiar de fase).
+  void _notify({bool force = false}) {
+    final k = keepAlive;
+    if (k == null) return;
+    if (!force && (done - _lastNotified).abs() < 10) return;
+    _lastNotified = done;
+    k.update(L.t('bulk_spells'), _progressText);
+  }
 
   bool get running =>
       phase == BulkPhase.list || phase == BulkPhase.download || phase == BulkPhase.translate;
@@ -56,6 +83,7 @@ class BulkSpells extends ChangeNotifier {
     phase = p;
     if (done != null) this.done = done;
     if (total != null) this.total = total;
+    if (running) _notify(force: true);
     notifyListeners();
   }
 
@@ -66,6 +94,8 @@ class BulkSpells extends ChangeNotifier {
     error = '';
     final wd = Wikidot.instance;
     final tr = AutoTranslator.instance;
+    _lastNotified = -1;
+    await keepAlive?.start(L.t('bulk_spells'), L.t('bulk_list'));
     try {
       // 1. Lista de hechizos (si aún no está).
       if (wd.rows.isEmpty) {
@@ -95,6 +125,7 @@ class BulkSpells extends ChangeNotifier {
             return _set(BulkPhase.error);
           }
         }
+        _notify();
         notifyListeners();
         if (pause > Duration.zero) await Future<void>.delayed(pause);
       }
@@ -112,7 +143,7 @@ class BulkSpells extends ChangeNotifier {
             error = 'sin traductor';
             return _set(BulkPhase.error);
           }
-          await tr.request(missing, save: false);
+          await tr.request(missing, save: false, retry: true);
           if (missing.any((t) => tr.cached(t) == null)) {
             error = tr.lastError.isEmpty ? 'sin traducción' : tr.lastError;
             return _set(BulkPhase.error);
@@ -123,6 +154,7 @@ class BulkSpells extends ChangeNotifier {
           }
         }
         done++;
+        _notify();
         notifyListeners();
       }
       _set(BulkPhase.done);
@@ -132,6 +164,7 @@ class BulkSpells extends ChangeNotifier {
     } finally {
       await wd.saveCache();
       await tr.saveCache();
+      await keepAlive?.stop();
     }
   }
 

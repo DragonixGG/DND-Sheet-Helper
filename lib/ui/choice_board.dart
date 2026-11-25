@@ -650,7 +650,16 @@ class _KindSectionState extends State<_KindSection> {
     );
   }
 
-  void _openOption(WikiOption o, {required bool canChoose}) {
+  Future<void> _openOption(WikiOption o, {required bool canChoose}) async {
+    // Las dotes de la lista solo traen el nombre: su página se baja al abrir la carta.
+    if (kind == 'asi' && o.path.isNotEmpty && o.text.isEmpty) {
+      try {
+        o = await Wikidot.instance.featPage(o.path);
+      } catch (_) {
+        if (mounted) _snack(context, L.t('wd_error'));
+      }
+      if (!mounted) return;
+    }
     final c = AppScope.of(context).character;
     showChoiceCard(
       context,
@@ -796,6 +805,7 @@ class _KindSectionState extends State<_KindSection> {
 
     final cs = Theme.of(context).colorScheme;
     final missing = expected == null ? 0 : expected - used;
+    final hidden = st.settings.hiddenDecks.contains(kind);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -810,6 +820,11 @@ class _KindSectionState extends State<_KindSection> {
                   expected == null ? L.t('ck_$kind') : '${L.t('ck_$kind')}  $used/$expected',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
+              ),
+              IconButton(
+                tooltip: L.t(hidden ? 'deck_show' : 'deck_hide'),
+                icon: Icon(hidden ? Icons.expand_more : Icons.expand_less, size: 20),
+                onPressed: () => st.toggleDeck(kind),
               ),
               IconButton(
                 tooltip: L.t('ch_slots'),
@@ -833,7 +848,7 @@ class _KindSectionState extends State<_KindSection> {
             ),
           ),
         Wrap(spacing: 8, runSpacing: 8, children: [for (var i = 0; i < total; i++) slotFor(i)]),
-        if (deckCards.isNotEmpty || options.length > 12 || !expertise) ...[
+        if (!hidden && (deckCards.isNotEmpty || options.length > 12 || !expertise)) ...[
           if (options.length > 12)
             Padding(
               padding: const EdgeInsets.only(top: 8),

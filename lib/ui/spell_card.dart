@@ -202,18 +202,31 @@ class SpellCard extends StatelessWidget {
             ),
             // Aviso de traducción automática o pendiente (se puede corregir editando el hechizo).
             if (v.translating || v.origin == TrOrigin.auto)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  v.translating
-                      ? (AutoTranslator.instance.lastError.isNotEmpty &&
-                              v.missing.every((t) => !AutoTranslator.instance.isPending(t))
-                          ? L.d('tr_failed')
-                          : L.d('tr_working'))
-                      : L.d('tr_auto'),
-                  style: TextStyle(fontSize: 10.5, color: color, fontStyle: FontStyle.italic),
-                ),
-              ),
+              Builder(builder: (context) {
+                final tr = AutoTranslator.instance;
+                final failed = v.translating &&
+                    v.missing.every((t) => !tr.isPending(t)) &&
+                    (tr.engine == null || v.missing.any(tr.hasFailed));
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          v.translating ? (failed ? L.d('tr_failed') : L.d('tr_working')) : L.d('tr_auto'),
+                          style: TextStyle(fontSize: 10.5, color: color, fontStyle: FontStyle.italic),
+                        ),
+                      ),
+                      if (failed)
+                        TextButton.icon(
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: Text(L.t('tr_retry')),
+                          onPressed: () => tr.request(v.missing, retry: true),
+                        ),
+                    ],
+                  ),
+                );
+              }),
           ],
         ),
       ),

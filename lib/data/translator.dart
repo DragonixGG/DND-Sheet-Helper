@@ -22,6 +22,11 @@ class AutoTranslator extends ChangeNotifier {
 
   final Map<String, String> _cache = {};
   final Set<String> _pending = {};
+
+  /// Textos que fallaron y cuándo (ms). No se vuelven a pedir solos hasta pasado
+  /// [retryAfter]: la carta pide lo que falta cada vez que se redibuja.
+  final Map<String, int> _failedAt = {};
+  static const retryAfter = Duration(seconds: 30);
   File? _file;
 
   /// Último error (sin internet para bajar el modelo, etc.), para avisar en la carta.
@@ -58,16 +63,29 @@ class AutoTranslator extends ChangeNotifier {
 
   bool isPending(String english) => _pending.contains(_key(english));
 
+  /// El último intento de traducir [english] falló (y no hay traducción guardada).
+  bool hasFailed(String english) => _failedAt.containsKey(_key(english));
+
+  bool _waiting(String key) {
+    final t = _failedAt[key];
+    return t != null && DateTime.now().millisecondsSinceEpoch - t < retryAfter.inMilliseconds;
+  }
+
   /// Pide traducir varios textos; avisa (notifyListeners) cuando hay novedades.
   /// No hace nada con los que ya están en caché o en curso.
   /// Con [save] en false no escribe la caché en disco (la descarga en lote usa [saveCache]).
-  Future<void> request(Iterable<String> texts, {bool save = true}) async {
+  /// Lo que falló hace poco no se repite salvo con [retry] (botón "Reintentar").
+  Future<void> request(Iterable<String> texts, {bool save = true, bool retry = false}) async {
     final list = texts.toList();
     // Se puede llamar durante el build: se avisa a la pantalla después.
     await Future<void>.microtask(() {});
     final todo = <String>[
       for (final t in list)
-        if (t.trim().isNotEmpty && !_cache.containsKey(_key(t)) && !_pending.contains(_key(t))) _key(t),
+        if (t.trim().isNotEmpty &&
+            !_cache.containsKey(_key(t)) &&
+            !_pending.contains(_key(t)) &&
+            (retry || !_waiting(_key(t))))
+          _key(t),
     ];
     if (todo.isEmpty) return;
     if (engine == null) {
@@ -92,10 +110,12 @@ class AutoTranslator extends ChangeNotifier {
           out.add(es);
         }
         _cache[english] = out.join('\n');
+        _failedAt.remove(english);
         changed = true;
         lastError = '';
       } catch (e) {
         lastError = e.toString();
+        _failedAt[english] = DateTime.now().millisecondsSinceEpoch;
       } finally {
         _pending.remove(english);
       }
@@ -111,6 +131,7 @@ class AutoTranslator extends ChangeNotifier {
   void clearForTest() {
     _cache.clear();
     _pending.clear();
+    _failedAt.clear();
     lastError = '';
   }
 }
