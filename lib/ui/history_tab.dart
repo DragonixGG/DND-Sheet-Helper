@@ -19,9 +19,12 @@ String describe(ChangeEntry e) {
   if (e.kind == 'field') {
     return '${L.fieldLabel(e.target)}: ${_fmt(e.before)} → ${_fmt(e.after)}';
   }
-  final what = e.kind == 'item'
-      ? L.t('item')
-      : (e.kind == 'choice' ? L.t('class_choice') : L.t('feature'));
+  final what = switch (e.kind) {
+    'item' => L.t('item'),
+    'choice' => L.t('class_choice'),
+    'class' => L.t('f_className'),
+    _ => L.t('feature'),
+  };
   if (e.before == null) return '${L.t('added')} · $what: ${_entityName(e.after)}';
   if (e.after == null) return '${L.t('removed')} · $what: ${_entityName(e.before)}';
   return '${L.t('edited')} · $what: ${_entityName(e.after)}';

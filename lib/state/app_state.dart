@@ -146,7 +146,11 @@ class AppState extends ChangeNotifier {
   /// v10: los ajustes llevan 'guideSeen'; quien ya usaba la app no ve la guía al abrirla.
   /// v11: la libreta pasa a tener páginas ('lorePages'); el texto de 'lore' es la primera
   /// (la conversión la hace `Character.fromJson`, aquí no hay nada que corregir).
-  static const dataVersion = 11;
+  /// v12: multiclase. Los personajes llevan 'classes' (clase, subclase, nivel y característica
+  /// de cada una), los espacios de pacto aparte ('pactSlots', 'pactLevel', 'pactUsed') y los
+  /// hechizos su clase ('cls'). `Character.fromJson` convierte 'className', 'subclass', 'level'
+  /// y 'castAbility' en la primera clase; los espacios y los hechizos quedan igual.
+  static const dataVersion = 12;
 
   Future<void> load() async {
     await SpellCatalog.load();
@@ -241,6 +245,14 @@ class AppState extends ChangeNotifier {
     // v8 (CA de armaduras): nada que convertir; un objeto sin 'acFormula' no cuenta para la CA.
     // v9 (elecciones de clase): nada que convertir; los rasgos escritos a mano (p. ej. el pacto)
     // se quedan como están y la lista de elecciones empieza vacía.
+    if (from < 12) {
+      // v12 (multiclase): la clase de antes ya es la primera de 'classes' (lo hace fromJson).
+      // Un Brujo de una sola clase sigue con sus espacios de pacto en 'slots': no se tocan.
+      for (final p in profiles) {
+        final c = p.character;
+        if (c.classes.isEmpty) c.classes.add(ClassLevel());
+      }
+    }
     _changed();
   }
 
@@ -358,8 +370,11 @@ class AppState extends ChangeNotifier {
         id.startsWith('loreText:') ||
         id.startsWith('loreTitle:') ||
         id == 'castAbility' ||
+        (id.startsWith('cls:') && id.endsWith(':cast')) ||
         id == 'cantripSlots' ||
         id == 'preparedSlots' ||
+        id == 'pactSlots' ||
+        id == 'pactLevel' ||
         id.startsWith('choiceSlots:') ||
         id.startsWith('slots:')) {
       return false;
@@ -372,8 +387,9 @@ class AppState extends ChangeNotifier {
     final old = character.get(id);
     if (old == value) return;
     character.set(id, value);
-    if (character.slotsAuto && (id == 'className' || id == 'subclass' || id == 'level')) {
-      _applySlots(slotsForClass(character));
+    if (character.slotsAuto &&
+        (id == 'className' || id == 'subclass' || id == 'level' || (id.startsWith('cls:') && !id.endsWith(':cast')))) {
+      _applyAutoSlots();
     }
     if (isLogged(id)) {
       history.insert(
@@ -404,6 +420,8 @@ class AppState extends ChangeNotifier {
       for (final ch in character.choices) {
         if (ch.id == id) return ch.toJson();
       }
+    } else if (kind == 'class') {
+      return character.classById(id)?.toJson();
     } else {
       for (final t in character.traits) {
         if (t.id == id) return t.toJson();
@@ -437,6 +455,20 @@ class AppState extends ChangeNotifier {
           character.choices.add(ch);
         }
       }
+    } else if (kind == 'class') {
+      // Multiclase: añadir, editar o quitar una clase. Siempre queda al menos una.
+      final idx = character.classes.indexWhere((e) => e.id == id);
+      if (v == null) {
+        if (idx >= 0 && character.classes.length > 1) character.classes.removeAt(idx);
+      } else {
+        final k = ClassLevel.fromJson(v);
+        if (idx >= 0) {
+          character.classes[idx] = k;
+        } else {
+          character.classes.add(k);
+        }
+      }
+      if (character.slotsAuto) _applyAutoSlots();
     } else {
       final idx = character.traits.indexWhere((e) => e.id == id);
       if (v == null) {
@@ -492,11 +524,40 @@ class AppState extends ChangeNotifier {
     c.slotsUsed.updateAll((lvl, used) => used.clamp(0, c.slots[lvl]!));
   }
 
+  /// Pacto aparte (multiclase de Brujo): cantidad y nivel; lo gastado no pasa del máximo.
+  void _applyPact(int count, int level) {
+    final c = character;
+    c.pactSlots = count < 0 ? 0 : count;
+    c.pactLevel = c.pactSlots == 0 ? 0 : level;
+    c.pactUsed = c.pactUsed.clamp(0, c.pactSlots);
+  }
+
+  /// Espacios automáticos: los de las clases y el pacto aparte.
+  void _applyAutoSlots() {
+    _applySlots(slotsForClass(character));
+    final (count, level) = pactSlotsFor(character);
+    _applyPact(count, level);
+  }
+
   /// Fija los espacios máximos. [auto]: se recalculan solos al cambiar clase, subclase o nivel
-  /// (y [slots] se ignora); si no, quedan los escritos a mano.
-  void setSlots(Map<int, int> slots, {required bool auto}) {
+  /// (y [slots] y el pacto se ignoran); si no, quedan los escritos a mano.
+  /// [pact] = (cantidad, nivel) de los espacios de pacto aparte; null = no se tocan.
+  void setSlots(Map<int, int> slots, {required bool auto, (int, int)? pact}) {
     character.slotsAuto = auto;
-    _applySlots(auto ? slotsForClass(character) : slots);
+    if (auto) {
+      _applyAutoSlots();
+    } else {
+      _applySlots(slots);
+      if (pact != null) _applyPact(pact.$1, pact.$2);
+    }
+    _changed();
+  }
+
+  /// Gasta (o devuelve) un espacio de pacto aparte.
+  void togglePact(int index) {
+    final c = character;
+    final next = index < c.pactSlots - c.pactUsed ? c.pactUsed + 1 : c.pactUsed - 1;
+    c.pactUsed = next.clamp(0, c.pactSlots);
     _changed();
   }
 
@@ -513,6 +574,7 @@ class AppState extends ChangeNotifier {
   /// Descanso largo: recupera todos los espacios.
   void restoreSlots() {
     character.slotsUsed.clear();
+    character.pactUsed = 0;
     _changed();
   }
 

@@ -23,19 +23,24 @@ int skillBonus(Character c, SkillDef s) {
 }
 
 /// Aprendiz de todo (Bardo 2+): media competencia (abajo) en pruebas sin competencia.
+/// Con multiclase cuenta el nivel de Bardo, no el del personaje.
 bool jackOfAllTrades(Character c) {
   final manual = c.halfProf['jack'];
   if (manual != null) return manual;
-  final cls = c.className.trim().toLowerCase();
-  return (cls == 'bard' || cls == 'bardo') && c.level >= 2;
+  return c.classes.any((k) {
+    final cls = k.name.trim().toLowerCase();
+    return (cls == 'bard' || cls == 'bardo') && k.level >= 2;
+  });
 }
 
 /// Atleta notable (Campeón 7+): media competencia (arriba) en pruebas de FUE, DES y CON sin competencia.
 bool remarkableAthlete(Character c) {
   final manual = c.halfProf['athlete'];
   if (manual != null) return manual;
-  final sub = c.subclass.trim().toLowerCase();
-  return (sub.contains('champion') || sub.contains('campeón') || sub.contains('campeon')) && c.level >= 7;
+  return c.classes.any((k) {
+    final sub = k.subclass.trim().toLowerCase();
+    return (sub.contains('champion') || sub.contains('campeón') || sub.contains('campeon')) && k.level >= 7;
+  });
 }
 
 /// Lo que suman Aprendiz de todo o Atleta notable a una prueba de [ability] sin competencia
@@ -54,13 +59,40 @@ int halfProfBonus(Character c, String ability) {
 /// Prueba de atributo (sin habilidad): modificador + Aprendiz de todo o Atleta notable.
 int checkBonus(Character c, String ability) => abilityMod(c, ability) + halfProfBonus(c, ability);
 
+/// Clase con la que se lanza un hechizo: la de id [clsId] si existe; si no, la primera
+/// clase lanzadora (o la principal si ninguna lo es).
+ClassLevel spellClassOf(Character c, [String clsId = '']) {
+  if (clsId.isNotEmpty) {
+    final k = c.classById(clsId);
+    if (k != null) return k;
+  }
+  for (final k in c.classes) {
+    if (casterKind(k.name, k.subclass).isNotEmpty) return k;
+  }
+  return c.classes.first;
+}
+
+/// Clases del personaje que lanzan hechizos (incluido el Brujo).
+List<ClassLevel> spellcastingClasses(Character c) =>
+    [for (final k in c.classes) if (casterKind(k.name, k.subclass).isNotEmpty) k];
+
+/// Clave del valor manual de ataque o CD de una clase: la principal usa la de siempre
+/// (`spellAtk`, `spellDc`); las demás llevan su id (`spellAtk:<id>`).
+String spellOverrideKey(Character c, ClassLevel k, String base) =>
+    identical(k, c.classes.first) ? base : '$base:${k.id}';
+
 /// Ataque de hechizo = competencia + característica de lanzamiento (o valor manual).
-int spellAttackBonus(Character c) =>
-    c.overrides['spellAtk'] ?? profBonus(c) + abilityMod(c, c.castAbility);
+/// [clsId]: clase del hechizo (multiclase); vacío = la primera clase lanzadora.
+int spellAttackBonus(Character c, [String clsId = '']) {
+  final k = spellClassOf(c, clsId);
+  return c.overrides[spellOverrideKey(c, k, 'spellAtk')] ?? profBonus(c) + abilityMod(c, k.castAbility);
+}
 
 /// CD de salvación de hechizo = 8 + competencia + característica (o valor manual).
-int spellSaveDc(Character c) =>
-    c.overrides['spellDc'] ?? 8 + profBonus(c) + abilityMod(c, c.castAbility);
+int spellSaveDc(Character c, [String clsId = '']) {
+  final k = spellClassOf(c, clsId);
+  return c.overrides[spellOverrideKey(c, k, 'spellDc')] ?? 8 + profBonus(c) + abilityMod(c, k.castAbility);
+}
 
 /// Espacios de pacto del Brujo (cantidad, nivel) según el nivel de clase.
 (int, int) warlockPactSlots(int level) {
@@ -104,31 +136,84 @@ const _thirdCasterSubclasses = [
   'embaucador arcano', 'bribón arcano', 'bribon arcano',
 ];
 
-/// Espacios de hechizo según la clase, la subclase y el nivel (un solo personaje, sin multiclase).
-/// Acepta los nombres de clase en inglés o en español. Clase desconocida = sin espacios.
+/// Tipo de lanzador de una clase: `full`, `half` (Paladín, Explorador), `artificer`,
+/// `third` (Caballero arcano, Embaucador arcano), `pact` (Brujo) o vacío (no lanza).
+/// Acepta los nombres en inglés o en español.
+String casterKind(String className, String subclass) {
+  final cls = className.trim().toLowerCase();
+  final sub = subclass.trim().toLowerCase();
+  if (cls == 'warlock' || cls == 'brujo') return 'pact';
+  if (_fullCasters.contains(cls)) return 'full';
+  if (cls == 'artificer' || cls == 'artífice' || cls == 'artifice') return 'artificer';
+  if (_halfCasters.contains(cls)) return 'half';
+  if (_thirdCasterSubclasses.any(sub.contains)) return 'third';
+  return '';
+}
+
+/// Nivel de lanzador de una sola clase con sus propias reglas (sin multiclase).
+int _singleCasterLevel(String kind, int lvl) => switch (kind) {
+      'full' => lvl,
+      'artificer' => (lvl + 1) ~/ 2, // mitad redondeando arriba, desde nivel 1
+      'half' => lvl < 2 ? 0 : (lvl + 1) ~/ 2,
+      'third' => lvl < 3 ? 0 : (lvl + 2) ~/ 3,
+      _ => 0,
+    };
+
+/// Lo que suma una clase al nivel de lanzador combinado de la multiclase (SRD):
+/// completos todo, Artífice la mitad hacia arriba, Paladín y Explorador la mitad hacia
+/// abajo, Caballero arcano y Embaucador arcano un tercio hacia abajo.
+int _multiCasterLevel(String kind, int lvl) => switch (kind) {
+      'full' => lvl,
+      'artificer' => (lvl + 1) ~/ 2,
+      'half' => lvl ~/ 2,
+      'third' => lvl ~/ 3,
+      _ => 0,
+    };
+
+Map<int, int> _slotRow(int casterLevel) {
+  if (casterLevel <= 0) return {};
+  final row = _fullCasterSlots[casterLevel.clamp(1, 20) - 1];
+  return {for (var i = 0; i < row.length; i++) i + 1: row[i]};
+}
+
+/// Espacios de hechizo según las clases, subclases y niveles. Con una sola clase lanzadora
+/// se usa su tabla; con varias, el nivel de lanzador combinado de la multiclase.
+/// El Brujo sin otra clase lanzadora tiene aquí sus espacios de pacto (como siempre);
+/// con otra, van aparte (ver [pactSlotsFor]). Clase desconocida = sin espacios.
 Map<int, int> slotsForClass(Character c) {
-  final cls = c.className.trim().toLowerCase();
-  final sub = c.subclass.trim().toLowerCase();
-  final lvl = c.level.clamp(1, 20);
-  if (cls == 'warlock' || cls == 'brujo') {
-    final (count, slotLevel) = warlockPactSlots(lvl);
+  final casters = [
+    for (final k in c.classes)
+      if (const {'full', 'artificer', 'half', 'third'}.contains(casterKind(k.name, k.subclass))) k,
+  ];
+  if (casters.isEmpty) {
+    final warlock = _warlockLevel(c);
+    if (warlock <= 0) return {};
+    final (count, slotLevel) = warlockPactSlots(warlock);
     return {slotLevel: count};
   }
-  int casterLevel;
-  if (_fullCasters.contains(cls)) {
-    casterLevel = lvl;
-  } else if (cls == 'artificer' || cls == 'artífice' || cls == 'artifice') {
-    casterLevel = (lvl + 1) ~/ 2; // mitad redondeando arriba, desde nivel 1
-  } else if (_halfCasters.contains(cls)) {
-    casterLevel = lvl < 2 ? 0 : (lvl + 1) ~/ 2;
-  } else if (_thirdCasterSubclasses.any(sub.contains)) {
-    casterLevel = lvl < 3 ? 0 : (lvl + 2) ~/ 3;
-  } else {
-    return {};
+  if (casters.length == 1) {
+    final k = casters.first;
+    return _slotRow(_singleCasterLevel(casterKind(k.name, k.subclass), k.level.clamp(1, 20)));
   }
-  if (casterLevel <= 0) return {};
-  final row = _fullCasterSlots[casterLevel - 1];
-  return {for (var i = 0; i < row.length; i++) i + 1: row[i]};
+  var total = 0;
+  for (final k in casters) {
+    total += _multiCasterLevel(casterKind(k.name, k.subclass), k.level);
+  }
+  return _slotRow(total);
+}
+
+int _warlockLevel(Character c) => c.classes
+    .where((k) => casterKind(k.name, k.subclass) == 'pact')
+    .fold(0, (s, k) => s + k.level);
+
+/// Espacios de pacto aparte (cantidad, nivel): solo con multiclase de Brujo y otra clase
+/// que tenga espacios. (0, 0) si no hay.
+(int, int) pactSlotsFor(Character c) {
+  final warlock = _warlockLevel(c);
+  if (warlock <= 0) return (0, 0);
+  final others = c.classes.any(
+      (k) => const {'full', 'artificer', 'half', 'third'}.contains(casterKind(k.name, k.subclass)));
+  return others ? warlockPactSlots(warlock) : (0, 0);
 }
 
 /// Escalón de los trucos según el nivel del personaje: 1 (niv. 1-4), 2 (5-10), 3 (11-16), 4 (17+).
@@ -172,10 +257,12 @@ String _scaleDice(String formula, int tier) {
 /// Si no tiene ninguno apuntado, el propio nivel del hechizo.
 List<int> castSlotOptions(Character c, Spell s) {
   if (s.level == 0) return const [0];
-  final opts = [
+  final opts = {
     for (final e in c.slots.entries)
       if (e.value > 0 && e.key >= s.level) e.key,
-  ]..sort();
+    if (c.pactSlots > 0 && c.pactLevel >= s.level) c.pactLevel,
+  }.toList()
+    ..sort();
   return opts.isEmpty ? [s.level] : opts;
 }
 

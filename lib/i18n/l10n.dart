@@ -35,6 +35,15 @@ class L {
         return '${t('sk_$k')} (${t('proficiency')})';
       case 'slots':
         return '${t('lu_slots')} $k';
+      case 'cls':
+        // cls:<id>:name | subclass | level | cast (multiclase)
+        return switch (k.substring(k.lastIndexOf(':') + 1)) {
+          'name' => t('f_className'),
+          'subclass' => t('f_subclass'),
+          'level' => t('f_class_level'),
+          'cast' => t('f_castAbility'),
+          _ => id,
+        };
     }
     return id;
   }
@@ -83,6 +92,8 @@ const Map<String, List<String>> _s = {
   'abbr_int': ['INT', 'INT'],
   'abbr_wis': ['WIS', 'SAB'],
   'abbr_cha': ['CHA', 'CAR'],
+  'abbr_prof': ['PROF', 'COMP'],
+  'base': ['base', 'base'],
   // Habilidades
   'sk_acrobatics': ['Acrobatics', 'Acrobacias'],
   'sk_animal_handling': ['Animal Handling', 'Trato con animales'],
@@ -783,4 +794,21 @@ const Map<String, List<String>> _s = {
   'f_castAbility': ['Casting ability', 'Característica de lanzamiento'],
   'f_cantripSlots': ['Cantrip slots', 'Huecos de trucos'],
   'f_preparedSlots': ['Spell slots (cards)', 'Huecos de hechizos'],
+  // Multiclase
+  'classes': ['Classes', 'Clases'],
+  'add_class': ['Add class', 'Añadir clase'],
+  'remove_class_q': ['Remove the class %s?', '¿Quitar la clase %s?'],
+  'f_class_level': ['Class level', 'Nivel de clase'],
+  'f_char_level': ['Character level', 'Nivel del personaje'],
+  'class_n': ['Class %n', 'Clase %n'],
+  'f_pactSlots': ['Pact slots', 'Espacios de pacto'],
+  'f_pactLevel': ['Pact slot level', 'Nivel de los espacios de pacto'],
+  'pact': ['Pact', 'Pacto'],
+  'spell_class': ['Class', 'Clase'],
+  'lu_which_class': ['Class that levels up', 'Clase que sube'],
+  'lu_new_class': ['New class', 'Clase nueva'],
+  'lu_mc_profs': ['Multiclass proficiencies', 'Competencias de multiclase'],
+  'lu_mc_need': ['Write the class name.', 'Escribe el nombre de la clase.'],
+  'lu_class_from_to': ['%c: level %a → %b', '%c: nivel %a → %b'],
+  'lu_reason_class': ['%c level %n', '%c nivel %n'],
 };

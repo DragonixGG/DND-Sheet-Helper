@@ -352,8 +352,10 @@ class _ChoiceBoardState extends State<ChoiceBoard> {
   Widget build(BuildContext context) {
     final st = AppScope.of(context);
     final c = st.character;
-    final data = cachedClassData(c);
-    final auto = data.cls == null ? <String, int>{} : choiceCounts(data.cls!, data.sub, c.level);
+    // Multiclase: se suman las elecciones de cada clase con su nivel de clase.
+    final auto = classChoiceCounts(c);
+    final noClass = c.classes.every((k) => k.name.trim().isEmpty);
+    final missing = classesWithoutData(c);
     final kinds = [
       for (final k in choiceKinds)
         if (auto.containsKey(k) ||
@@ -375,15 +377,15 @@ class _ChoiceBoardState extends State<ChoiceBoard> {
               onPressed: () => _addKind(context, kinds),
             ),
           ),
-          if (data.cls == null)
+          if (noClass || missing.isNotEmpty)
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(c.className.trim().isEmpty ? L.d('ch_need_class') : L.d('ch_get_d')),
-                    if (c.className.trim().isNotEmpty)
+                    Text(noClass ? L.d('ch_need_class') : L.d('ch_get_d')),
+                    if (!noClass)
                       Align(
                         alignment: Alignment.centerRight,
                         child: _loading
@@ -401,7 +403,8 @@ class _ChoiceBoardState extends State<ChoiceBoard> {
                 ),
               ),
             ),
-          for (final k in kinds) _KindSection(kind: k, auto: auto, cls: data.cls, width: w),
+          for (final k in kinds)
+            _KindSection(kind: k, auto: auto, cls: cachedClassDataOf(classForKind(c, k)).cls, width: w),
           const _HalfProfSwitches(),
         ],
       );
@@ -486,6 +489,9 @@ class _KindSectionState extends State<_KindSection> {
 
   String get kind => widget.kind;
 
+  /// Clase que da este tipo de elección (multiclase) y su nivel, para los requisitos.
+  ClassLevel get _from => classForKind(AppScope.of(context).character, kind);
+
   // ---------- Pericias: son las habilidades con pericia de la hoja ----------
 
   Future<void> _setExpertise(String skill, bool on) async {
@@ -516,15 +522,15 @@ class _KindSectionState extends State<_KindSection> {
       detail = d;
     }
     if (!mounted) return;
-    final warnings = unmetPrereqs(c, opt);
+    final warnings = unmetPrereqs(c, opt, level: _from.level);
     final reason = await askReason(context);
     if (reason == null || !mounted) return;
     final ch = ClassChoice(
       id: newId(),
       kind: kind,
       name: opt.name,
-      cls: c.className,
-      level: c.level,
+      cls: _from.name,
+      level: _from.level,
       source: opt.source,
       path: opt.path,
       prerequisite: opt.prerequisite,
@@ -563,9 +569,8 @@ class _KindSectionState extends State<_KindSection> {
   /// Escribir una elección a mano (o editar una guardada).
   Future<void> _edit({ClassChoice? ch}) async {
     final st = AppScope.of(context);
-    final c = st.character;
     final name = TextEditingController(text: ch?.name ?? '');
-    final level = TextEditingController(text: '${ch?.level ?? c.level}');
+    final level = TextEditingController(text: '${ch?.level ?? _from.level}');
     final detail = TextEditingController(text: ch?.detail ?? '');
     final text = TextEditingController(text: ch?.text ?? '');
     final note = TextEditingController(text: ch?.note ?? '');
@@ -602,7 +607,7 @@ class _KindSectionState extends State<_KindSection> {
     final reason = await askReason(context);
     if (reason == null) return;
     final upd = ch == null
-        ? ClassChoice(id: newId(), kind: kind, cls: c.className)
+        ? ClassChoice(id: newId(), kind: kind, cls: _from.name)
         : ClassChoice.fromJson(ch.toJson());
     upd
       ..name = name.text.trim()
@@ -624,7 +629,7 @@ class _KindSectionState extends State<_KindSection> {
       text: ch.text,
       detail: ch.detail,
       note: ch.note,
-      warnings: unmetPrereqs(c, optionOfChoice(ch)),
+      warnings: unmetPrereqs(c, optionOfChoice(ch), level: _from.level),
       actions: [
         Builder(
           builder: (ctx) => TextButton.icon(
@@ -668,7 +673,7 @@ class _KindSectionState extends State<_KindSection> {
       source: o.source,
       prerequisite: o.prerequisite,
       text: o.text,
-      warnings: unmetPrereqs(c, o),
+      warnings: unmetPrereqs(c, o, level: _from.level),
       actions: [
         if (canChoose)
           Builder(
@@ -765,7 +770,7 @@ class _KindSectionState extends State<_KindSection> {
           width: w,
           footer: [if (ch.detail.isNotEmpty) ch.detail, if (ch.level > 0) '${L.t('f_level')} ${ch.level}']
               .join(' · '),
-          warning: unmetPrereqs(c, optionOfChoice(ch)).isNotEmpty,
+          warning: unmetPrereqs(c, optionOfChoice(ch), level: _from.level).isNotEmpty,
         );
         return _draggable(_Drag.choice(kind, ch.id), card, () => _openChoice(ch));
       }
@@ -797,7 +802,7 @@ class _KindSectionState extends State<_KindSection> {
               width: w * 0.85,
               footer: o.prerequisite.isNotEmpty ? o.prerequisite : o.source,
               ua: o.ua,
-              warning: unmetPrereqs(c, o).isNotEmpty,
+              warning: unmetPrereqs(c, o, level: _from.level).isNotEmpty,
             ),
             () => _openOption(o, canChoose: true),
           ),
@@ -953,7 +958,7 @@ class _OptionPickerState extends State<_OptionPicker> {
                 itemCount: list.length,
                 itemBuilder: (_, i) {
                   final o = list[i];
-                  final warn = unmetPrereqs(c, o);
+                  final warn = unmetPrereqs(c, o, level: classForKind(c, widget.kind).level);
                   return ListTile(
                     leading: CircleAvatar(radius: 8, backgroundColor: choiceColor(widget.kind)),
                     title: Text(o.ua ? '${o.name}  (UA)' : o.name),

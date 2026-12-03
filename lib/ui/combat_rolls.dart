@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n/l10n.dart';
 import '../i18n/spell_view.dart';
+import '../logic/breakdown.dart';
 import '../logic/dice.dart';
 import '../logic/rules.dart';
 import '../models/character.dart';
@@ -56,7 +57,8 @@ class WeaponRollCard extends StatelessWidget {
                               ? null
                               : '${L.t('nat20_damage')}: ${w.nat20Damage}',
                         );
-                    showRoll(context, roll(), reroll: roll);
+                    showRoll(context, roll(),
+                        reroll: roll, breakdown: formulaBreakdown(st.character, w.attackFormula));
                   },
                 ),
                 OutlinedButton.icon(
@@ -66,7 +68,8 @@ class WeaponRollCard extends StatelessWidget {
                       ? null
                       : () {
                           RollResult? roll() => st.doRoll(w.damage, label: '${w.name} (${L.t('damage')})');
-                          showRoll(context, roll(), reroll: roll);
+                          showRoll(context, roll(),
+                              reroll: roll, breakdown: formulaBreakdown(st.character, w.damage));
                         },
                 ),
               ],
@@ -84,8 +87,11 @@ class WeaponRollCard extends StatelessWidget {
 ///   la hoja; si hay varios niveles de espacio, se puede elegir). El aumento se lee
 ///   del texto "At Higher Levels" de cualquier hechizo (ver `upcastSpell`).
 class SpellRollCard extends StatefulWidget {
-  const SpellRollCard({super.key, required this.spell, required this.mode});
+  const SpellRollCard({super.key, required this.spell, required this.mode, this.cls = ''});
   final Spell spell;
+
+  /// Clase del hechizo (multiclase): da el ataque y la CD. Vacío = la primera lanzadora.
+  final String cls;
   final RollMode mode;
 
   @override
@@ -108,7 +114,12 @@ class _SpellRollCardState extends State<SpellRollCard> {
     final beams = cantrip ? beamCount(c, s) : up.count;
     final dmg = cantrip ? scaledDamage(c, s) : up.damage;
     final attack = isAttackSpell(s);
-    final bonus = spellAttackBonus(c);
+    final bonus = spellAttackBonus(c, widget.cls);
+    // Con varias clases lanzadoras se dice de cuál sale la característica.
+    final castCls = spellClassOf(c, widget.cls);
+    final attackWhy = spellAttackBreakdown(c, castCls.castAbility,
+        manual: c.overrides.containsKey(spellOverrideKey(c, castCls, 'spellAtk')),
+        className: spellcastingClasses(c).length > 1 ? castCls.name : '');
     final slotLabel = L.t('cast_slot').replaceAll('%s', '$slot');
     final name = spellName(s);
     // Las notas se calculan siempre con el texto en inglés; luego se muestran en el idioma elegido:
@@ -142,12 +153,18 @@ class _SpellRollCardState extends State<SpellRollCard> {
     final alt = cantrip ? altDamage(c, s) : upcastFormula(altDamage(c, s), up);
     final times = beams > 1 ? ' ×$beams' : '';
 
+    // Desglose del daño principal: escalado del truco o del espacio, y atributos de la fórmula.
+    final dmgWhy = cantrip
+        ? spellDamageBreakdown(c, s.damage, dmg, why: '${L.t('level_n')} ${c.level}')
+        : spellDamageBreakdown(c, s.damage, dmg, extraDice: up.extraDice, why: slotLabel);
+
     // Tira [n] veces el daño (un dado por rayo) y lo suma.
-    void rollDamage(String formula, {String extra = '', int? n}) {
+    void rollDamage(String formula, {String extra = '', int? n, String breakdown = ''}) {
       final count = n ?? beams;
       final label = '$name (${L.t('damage')}${extra.isEmpty ? '' : ', $extra'})';
       List<RollResult?> roll() => [for (var i = 0; i < count; i++) st.doRoll(formula, label: label)];
-      showRolls(context, label, roll(), itemLabel: L.t('beam'), showSum: true, reroll: roll);
+      showRolls(context, label, roll(),
+          itemLabel: L.t('beam'), showSum: true, reroll: roll, breakdown: breakdown);
     }
 
     // Un solo botón tira los ataques de todos los rayos. Con varios rayos se marcan los que
@@ -162,7 +179,8 @@ class _SpellRollCardState extends State<SpellRollCard> {
         roll(),
         itemLabel: L.t('beam'),
         reroll: roll,
-        onHits: beams > 1 && dmg.isNotEmpty ? (hits) => rollDamage(dmg, n: hits) : null,
+        onHits: beams > 1 && dmg.isNotEmpty ? (hits) => rollDamage(dmg, n: hits, breakdown: dmgWhy) : null,
+        breakdown: attackWhy,
       );
     }
 
@@ -197,6 +215,7 @@ class _SpellRollCardState extends State<SpellRollCard> {
                             spellLevelLabel(s),
                             if (!cantrip) slotLabel.toLowerCase(),
                             if (beams > 1) '$beams ${L.t('beams')}',
+                            if (spellcastingClasses(c).length > 1) spellClassOf(c, widget.cls).name,
                           ].join(' · '),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -261,19 +280,20 @@ class _SpellRollCardState extends State<SpellRollCard> {
                   Chip(
                     avatar: const Icon(Icons.shield_outlined, size: 18),
                     label: Text(
-                        '${L.t('abbr_$save')} ${L.t('save_vs')} · ${L.t('dc')} ${spellSaveDc(c)}'),
+                        '${L.t('abbr_$save')} ${L.t('save_vs')} · ${L.t('dc')} ${spellSaveDc(c, widget.cls)}'),
                   ),
                 if (dmg.isNotEmpty)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.bolt),
                     label: Text('${L.t('damage')} $dmg$times'),
-                    onPressed: () => rollDamage(dmg),
+                    onPressed: () => rollDamage(dmg, breakdown: dmgWhy),
                   ),
                 if (alt.isNotEmpty)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.bolt),
                     label: Text('$alt (${L.t('if_hurt')})'),
-                    onPressed: () => rollDamage(alt, extra: L.t('if_hurt')),
+                    onPressed: () => rollDamage(alt,
+                        extra: L.t('if_hurt'), breakdown: spellDamageBreakdown(c, '', alt)),
                   ),
               ],
             ),

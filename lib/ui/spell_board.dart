@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../i18n/l10n.dart';
 import '../i18n/spell_view.dart';
+import '../logic/rules.dart';
 import '../models/spell.dart';
 import '../state/app_state.dart';
 import 'spell_card.dart';
@@ -38,7 +39,36 @@ void openSpellEntry(BuildContext context, SpellEntry e) {
   final st = AppScope.of(context);
   final s = e.spell!;
   final cantrip = s.level == 0;
+  final casters = spellcastingClasses(st.character);
   showSpellDialog(context, s, actions: [
+    // Multiclase: con qué clase se lanza (su característica da el ataque y la CD).
+    if (casters.length > 1)
+      Builder(
+        builder: (ctx) => TextButton.icon(
+          key: const Key('spell_class'),
+          icon: const Icon(Icons.school_outlined),
+          label: Text('${L.t('spell_class')}: ${spellClassOf(st.character, e.cls).name}'),
+          onPressed: () async {
+            final id = await showDialog<String>(
+              context: ctx,
+              builder: (d) => SimpleDialog(
+                title: Text(L.t('spell_class')),
+                children: [
+                  for (final k in casters)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(d, k.id),
+                      child: Text('${k.name} · ${L.t('abbr_${k.castAbility}')}'),
+                    ),
+                ],
+              ),
+            );
+            if (id == null) return;
+            e.cls = id;
+            st.touchSpells();
+            if (ctx.mounted) Navigator.pop(ctx);
+          },
+        ),
+      ),
     Builder(
       builder: (ctx) => TextButton.icon(
         icon: const Icon(Icons.delete_outline),

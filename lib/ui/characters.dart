@@ -8,7 +8,9 @@ import 'settings_page.dart';
 
 String characterTitle(Character c) {
   final name = c.name.trim().isEmpty ? L.t('unnamed') : c.name.trim();
-  final cls = [c.className.trim(), if (c.className.trim().isNotEmpty) '${c.level}'].join(' ');
+  final cls = c.isMulticlass
+      ? [for (final k in c.classes) '${k.name.trim()} ${k.level}'.trim()].join(' / ')
+      : [c.className.trim(), if (c.className.trim().isNotEmpty) '${c.level}'].join(' ');
   return cls.isEmpty ? name : '$name · $cls';
 }
 

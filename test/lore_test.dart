@@ -48,7 +48,7 @@ void main() {
     final m = AppState()..character = Character.fromJson(v10);
     m.migrate(10);
     expect(m.character.lore, 'Mi historia');
-    expect(m.toSaveJson()['dataVersion'], 11);
+    expect(m.toSaveJson()['dataVersion'], AppState.dataVersion);
   });
 
   testWidgets('libreta: pestañas, texto plegado con "Ver más" y página nueva', (tester) async {

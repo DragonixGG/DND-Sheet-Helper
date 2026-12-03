@@ -193,6 +193,33 @@ class ClassChoice {
       );
 }
 
+/// Una clase del personaje (multiclase): nombre, subclase, nivel en esa clase y su
+/// característica de lanzamiento. El nivel del personaje es la suma de todas.
+class ClassLevel {
+  ClassLevel({String? id, this.name = '', this.subclass = '', this.level = 1, this.castAbility = 'cha'})
+      : id = id ?? newId();
+
+  String id;
+  String name, subclass, castAbility;
+  int level;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'subclass': subclass,
+        'level': level,
+        'castAbility': castAbility,
+      };
+
+  factory ClassLevel.fromJson(Map<String, dynamic> j) => ClassLevel(
+        id: _str(j['id']).isEmpty ? newId() : _str(j['id']),
+        name: _str(j['name']),
+        subclass: _str(j['subclass']),
+        level: _int(j['level'], 1),
+        castAbility: abilityKeys.contains(j['castAbility']) ? j['castAbility'] as String : 'cha',
+      );
+}
+
 /// Una entrada del historial de cambios importantes.
 class ChangeEntry {
   ChangeEntry({
@@ -233,15 +260,16 @@ class ChangeEntry {
 class Character {
   Character({
     this.name = '',
-    this.className = '',
-    this.subclass = '',
+    String className = '',
+    String subclass = '',
+    List<ClassLevel>? classes,
     this.race = '',
     this.background = '',
     this.alignment = '',
     this.hitDice = '',
     this.acFormula = '',
     this.notes = '',
-    this.level = 1,
+    int level = 1,
     this.xp = 0,
     this.maxHp = 10,
     this.hp = 10,
@@ -256,18 +284,24 @@ class Character {
     List<Trait>? traits,
     String lore = '',
     List<LorePage>? lorePages,
-    this.castAbility = 'cha',
+    String castAbility = 'cha',
     this.cantripSlots = 0,
     this.preparedSlots = 0,
     Map<int, int>? slots,
     Map<int, int>? slotsUsed,
+    this.pactSlots = 0,
+    this.pactLevel = 0,
+    this.pactUsed = 0,
     List<SpellEntry>? spells,
     this.creating = false,
     this.slotsAuto = false,
     List<ClassChoice>? choices,
     Map<String, int>? choiceSlots,
     Map<String, bool>? halfProf,
-  })  : lorePages = lorePages ?? [if (lore.isNotEmpty) LorePage(text: lore)],
+  })  : classes = classes != null && classes.isNotEmpty
+            ? classes
+            : [ClassLevel(name: className, subclass: subclass, level: level, castAbility: castAbility)],
+        lorePages = lorePages ?? [if (lore.isNotEmpty) LorePage(text: lore)],
         choices = choices ?? [],
         choiceSlots = choiceSlots ?? {},
         halfProf = halfProf ?? {},
@@ -281,7 +315,34 @@ class Character {
         items = items ?? [],
         traits = traits ?? [];
 
-  String name, className, subclass, race, background, alignment, hitDice, acFormula, notes;
+  String name, race, background, alignment, hitDice, acFormula, notes;
+
+  /// Clases del personaje (al menos una). La primera es la principal: `className`,
+  /// `subclass` y `castAbility` son los suyos. Desde la v12 (multiclase).
+  List<ClassLevel> classes;
+
+  bool get isMulticlass => classes.length > 1;
+
+  String get className => classes.first.name;
+  set className(String v) => classes.first.name = v;
+  String get subclass => classes.first.subclass;
+  set subclass(String v) => classes.first.subclass = v;
+
+  /// Característica de lanzamiento de la clase principal (cada clase tiene la suya).
+  String get castAbility => classes.first.castAbility;
+  set castAbility(String v) => classes.first.castAbility = v;
+
+  /// Nivel del personaje: la suma de los niveles de sus clases. Escribirlo cambia el
+  /// de la clase principal (las demás se quedan igual).
+  int get level => classes.fold(0, (s, k) => s + k.level);
+  set level(int v) => classes.first.level = v - (level - classes.first.level);
+
+  ClassLevel? classById(String id) {
+    for (final k in classes) {
+      if (k.id == id) return k;
+    }
+    return null;
+  }
 
   /// Libreta libre del jugador (historia, lore, apuntes), en varias páginas con pestañas.
   /// No se registra en el historial. Hasta la v10 era un solo texto ('lore').
@@ -307,9 +368,13 @@ class Character {
   /// Hoja en creación: no se pide la razón de los cambios hasta pulsar "Terminar creación".
   bool creating;
 
-  /// Magia: característica de lanzamiento, espacios máximos y gastados por nivel (1-9)
-  /// y la lista de hechizos (preparados o solo en el libro).
-  String castAbility;
+  /// Magia: espacios máximos y gastados por nivel (1-9) y la lista de hechizos
+  /// (preparados o solo en el libro).
+
+  /// Espacios de pacto del Brujo aparte de los demás (multiclase con otra clase lanzadora):
+  /// cuántos, de qué nivel y cuántos gastados. 0 = sin espacios de pacto aparte
+  /// (un Brujo sin otra clase lanzadora los tiene en `slots`, como siempre).
+  int pactSlots, pactLevel, pactUsed;
 
   /// Huecos con forma de carta (vista de cartas): trucos y hechizos preparados.
   /// 0 = sin límite fijado (se muestra siempre un hueco libre de más).
@@ -320,7 +385,7 @@ class Character {
   /// Espacios automáticos según clase y nivel. Al editarlos a mano se apaga.
   bool slotsAuto;
   List<SpellEntry> spells;
-  int level, xp, maxHp, hp, tempHp, speed;
+  int xp, maxHp, hp, tempHp, speed;
   bool inspiration;
   Map<String, int> scores;
 
@@ -430,6 +495,10 @@ class Character {
         return cantripSlots;
       case 'preparedSlots':
         return preparedSlots;
+      case 'pactSlots':
+        return pactSlots;
+      case 'pactLevel':
+        return pactLevel;
       case 'level':
         return level;
       case 'xp':
@@ -454,6 +523,18 @@ class Character {
         return lorePage(k)?.text ?? '';
       case 'loreTitle':
         return lorePage(k)?.title ?? '';
+      case 'cls':
+        // cls:<id>:name | subclass | level | cast
+        final j = k.lastIndexOf(':');
+        final cl = j < 0 ? null : classById(k.substring(0, j));
+        if (cl == null) return null;
+        return switch (k.substring(j + 1)) {
+          'name' => cl.name,
+          'subclass' => cl.subclass,
+          'level' => cl.level,
+          'cast' => cl.castAbility,
+          _ => null,
+        };
       case 'slots':
         return slots[int.tryParse(k)] ?? 0;
       case 'choiceSlots':
@@ -511,6 +592,13 @@ class Character {
       case 'preparedSlots':
         preparedSlots = _int(v, 0).clamp(0, 60);
         return;
+      case 'pactSlots':
+        pactSlots = _int(v, 0) < 0 ? 0 : _int(v, 0);
+        if (pactUsed > pactSlots) pactUsed = pactSlots;
+        return;
+      case 'pactLevel':
+        pactLevel = _int(v, 0) < 0 ? 0 : _int(v, 0);
+        return;
       case 'level':
         level = _int(v, level);
         return;
@@ -543,6 +631,21 @@ class Character {
         return;
       case 'loreTitle':
         lorePage(k)?.title = _str(v);
+        return;
+      case 'cls':
+        final j = k.lastIndexOf(':');
+        final cl = j < 0 ? null : classById(k.substring(0, j));
+        if (cl == null) return;
+        switch (k.substring(j + 1)) {
+          case 'name':
+            cl.name = _str(v);
+          case 'subclass':
+            cl.subclass = _str(v);
+          case 'level':
+            cl.level = _int(v, cl.level);
+          case 'cast':
+            if (abilityKeys.contains(v)) cl.castAbility = v as String;
+        }
         return;
       case 'choiceSlots':
         final n = _int(v, 0);
@@ -594,8 +697,10 @@ class Character {
 
   Map<String, dynamic> toJson() => {
         'name': name,
+        // Clase principal y nivel total también sueltos, para versiones anteriores de la app.
         'className': className,
         'subclass': subclass,
+        'classes': classes.map((e) => e.toJson()).toList(),
         'race': race,
         'background': background,
         'alignment': alignment,
@@ -611,6 +716,9 @@ class Character {
         'slots': {for (final e in slots.entries) '${e.key}': e.value},
         'slotsUsed': {for (final e in slotsUsed.entries) '${e.key}': e.value},
         'slotsAuto': slotsAuto,
+        if (pactSlots > 0) 'pactSlots': pactSlots,
+        if (pactLevel > 0) 'pactLevel': pactLevel,
+        if (pactUsed > 0) 'pactUsed': pactUsed,
         'spells': spells.map((e) => e.toJson()).toList(),
         'level': level,
         'xp': xp,
@@ -645,8 +753,14 @@ class Character {
     }
     return Character(
       name: _str(j['name']),
+      // Hasta la v11 había una sola clase ('className', 'subclass', 'level', 'castAbility').
       className: _str(j['className']),
       subclass: _str(j['subclass']),
+      classes: [
+        if (j['classes'] is List)
+          for (final e in j['classes'] as List)
+            if (e is Map) ClassLevel.fromJson(Map<String, dynamic>.from(e)),
+      ],
       race: _str(j['race']),
       background: _str(j['background']),
       alignment: _str(j['alignment']),
@@ -667,6 +781,9 @@ class Character {
       slots: levelMap(j['slots']),
       slotsUsed: levelMap(j['slotsUsed']),
       slotsAuto: j['slotsAuto'] == true,
+      pactSlots: _int(j['pactSlots'], 0),
+      pactLevel: _int(j['pactLevel'], 0),
+      pactUsed: _int(j['pactUsed'], 0),
       spells: [
         if (j['spells'] is List)
           for (final e in j['spells'] as List)

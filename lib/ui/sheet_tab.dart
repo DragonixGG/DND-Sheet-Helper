@@ -8,6 +8,7 @@ import '../models/character.dart';
 import '../state/app_state.dart';
 import 'ability_roll.dart';
 import 'choice_board.dart';
+import 'classes_dialog.dart';
 import 'creator_page.dart';
 import 'level_up_page.dart';
 import 'widgets.dart';
@@ -69,11 +70,16 @@ class SheetTab extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             onTap: () => editFields(context, L.t('identity'), [
               FieldSpec('name', L.t('f_name'), c.name),
-              FieldSpec('className', L.t('f_className'), c.className,
-                  pick: (ctx, _) => pickWikiName(ctx, WikiKind.cls)),
-              FieldSpec('subclass', L.t('f_subclass'), c.subclass,
-                  pick: (ctx, cur) => pickWikiName(ctx, WikiKind.subclass, cls: cur['className'] ?? '')),
-              FieldSpec('level', L.t('f_level'), c.level, type: 'int'),
+              // Con multiclase, cada clase con su nivel; el del personaje es la suma.
+              if (c.isMulticlass)
+                for (final k in c.classes) ...classFieldSpecs(k)
+              else ...[
+                FieldSpec('className', L.t('f_className'), c.className,
+                    pick: (ctx, _) => pickWikiName(ctx, WikiKind.cls)),
+                FieldSpec('subclass', L.t('f_subclass'), c.subclass,
+                    pick: (ctx, cur) => pickWikiName(ctx, WikiKind.subclass, cls: cur['className'] ?? '')),
+                FieldSpec('level', L.t('f_level'), c.level, type: 'int'),
+              ],
               FieldSpec('race', L.t('f_race'), c.race,
                   pick: (ctx, _) => pickWikiName(ctx, WikiKind.race)),
               FieldSpec('background', L.t('f_background'), c.background,
@@ -90,26 +96,34 @@ class SheetTab extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     [
-                      if (c.className.isNotEmpty) c.className,
-                      if (c.subclass.isNotEmpty) '(${c.subclass})',
+                      if (classesLine(c).isNotEmpty) classesLine(c),
                       '${L.t('f_level')} ${c.level}',
-                    ].join(' '),
+                    ].join(c.isMulticlass ? ' · ' : ' '),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(color: cs.primary),
                   ),
                   Text([c.race, c.background, c.alignment].where((e) => e.isNotEmpty).join(' · ')),
                   const SizedBox(height: 4),
                   Text('${L.t('f_pb')}: ${sign(profBonus(c))}  ·  ${L.t('f_xp')}: ${c.xp}',
                       style: Theme.of(context).textTheme.bodySmall),
-                  if (!c.creating)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton.tonalIcon(
-                        key: const Key('open_level_up'),
-                        icon: const Icon(Icons.trending_up),
-                        label: Text(L.t('level_up')),
-                        onPressed: () => openLevelUp(context),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    children: [
+                      TextButton.icon(
+                        key: const Key('open_classes'),
+                        icon: const Icon(Icons.school_outlined),
+                        label: Text(L.t('classes')),
+                        onPressed: () => showClassesDialog(context),
                       ),
-                    ),
+                      if (!c.creating)
+                        FilledButton.tonalIcon(
+                          key: const Key('open_level_up'),
+                          icon: const Icon(Icons.trending_up),
+                          label: Text(L.t('level_up')),
+                          onPressed: () => openLevelUp(context),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

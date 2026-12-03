@@ -136,11 +136,15 @@ class Spell {
 
 /// Hechizo en la lista del personaje: referencia al catálogo o hechizo propio completo.
 class SpellEntry {
-  SpellEntry({required this.id, this.prepared = false, this.custom});
+  SpellEntry({required this.id, this.prepared = false, this.custom, this.cls = ''});
 
   final String id;
   bool prepared;
   Spell? custom;
+
+  /// Clase con la que se lanza (id de `ClassLevel`, multiclase): su característica da el
+  /// ataque y la CD. Vacío = la primera clase lanzadora.
+  String cls;
 
   Spell? get spell => custom ?? SpellCatalog.byId[id];
 
@@ -148,11 +152,13 @@ class SpellEntry {
         'id': id,
         'prepared': prepared,
         if (custom != null) 'custom': custom!.toJson(),
+        if (cls.isNotEmpty) 'cls': cls,
       };
 
   factory SpellEntry.fromJson(Map<String, dynamic> j) => SpellEntry(
         id: _s(j['id']),
         prepared: j['prepared'] == true,
+        cls: _s(j['cls']),
         custom: j['custom'] is Map ? Spell.fromJson(Map<String, dynamic>.from(j['custom'] as Map)) : null,
       );
 }

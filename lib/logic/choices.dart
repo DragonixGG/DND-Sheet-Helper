@@ -31,12 +31,43 @@ String classSlug(String className) {
   return es[k] ?? Wikidot.slugFrom(k);
 }
 
-/// Páginas de wikidot de la clase y la subclase de la hoja, si ya están en la caché.
-({WikiClass? cls, WikiSubclass? sub}) cachedClassData(Character c) {
+/// Páginas de wikidot de la clase y la subclase de la hoja (la principal), si ya están en la caché.
+({WikiClass? cls, WikiSubclass? sub}) cachedClassData(Character c) => cachedClassDataOf(c.classes.first);
+
+/// Páginas de wikidot de una clase del personaje (multiclase) y su subclase, si están en la caché.
+({WikiClass? cls, WikiSubclass? sub}) cachedClassDataOf(ClassLevel k) {
   final wd = Wikidot.instance;
-  final cls = wd.classPages[classSlug(c.className)];
-  final ref = cls == null ? null : subclassRefOf(cls, c.subclass);
+  final cls = wd.classPages[classSlug(k.name)];
+  final ref = cls == null ? null : subclassRefOf(cls, k.subclass);
   return (cls: cls, sub: ref == null ? null : wd.subclassPages[ref.path]);
+}
+
+/// Cuántas elecciones tocan sumando todas las clases, cada una con su nivel de clase.
+/// Solo cuentan las clases que ya están en la caché.
+Map<String, int> classChoiceCounts(Character c) {
+  final out = <String, int>{};
+  for (final k in c.classes) {
+    final d = cachedClassDataOf(k);
+    if (d.cls == null) continue;
+    choiceCounts(d.cls!, d.sub, k.level).forEach((kind, n) => out[kind] = (out[kind] ?? 0) + n);
+  }
+  return out;
+}
+
+/// Clases con nombre que aún no están en la caché de wikidot.
+List<ClassLevel> classesWithoutData(Character c) => [
+      for (final k in c.classes)
+        if (k.name.trim().isNotEmpty && cachedClassDataOf(k).cls == null) k,
+    ];
+
+/// La clase que da un tipo de elección (la primera que lo tenga hasta nivel 20);
+/// si ninguna lo tiene (o no hay datos), la principal.
+ClassLevel classForKind(Character c, String kind) {
+  for (final k in c.classes) {
+    final d = cachedClassDataOf(k);
+    if (d.cls != null && choiceCounts(d.cls!, d.sub, 20).containsKey(kind)) return k;
+  }
+  return c.classes.first;
 }
 
 /// La subclase de la lista de la clase que corresponde al nombre escrito en la hoja.
@@ -151,9 +182,10 @@ int choiceSlotCount(Character c, String kind, Map<String, int> auto, int used) {
 
 /// Avisos de requisitos no cumplidos (solo avisan: la elección se guarda igual).
 /// Se compara lo que se pudo leer del requisito con la hoja.
-List<String> unmetPrereqs(Character c, WikiOption o) {
+/// [level]: nivel de la clase que da la elección (multiclase); null = el del personaje.
+List<String> unmetPrereqs(Character c, WikiOption o, {int? level}) {
   final out = <String>[];
-  if (o.minLevel > 0 && c.level < o.minLevel) out.add('level:${o.minLevel}');
+  if (o.minLevel > 0 && (level ?? c.level) < o.minLevel) out.add('level:${o.minLevel}');
   if (o.prereqPact.isNotEmpty) {
     final k = o.prereqPact.toLowerCase();
     final has = c.choices.any((ch) => ch.kind == 'pact' && ch.name.toLowerCase().contains(k)) ||
@@ -207,16 +239,20 @@ List<WikiOption> optionsForKind(String kind, WikiClass? cls) {
   return const [];
 }
 
-/// Baja de wikidot lo que hace falta para las elecciones de la hoja: la clase, la subclase,
-/// las páginas de opciones que use la clase y la lista de dotes. Lanza una excepción si falla.
-Future<void> downloadClassData(Character c) async {
+/// Baja de wikidot lo que hace falta para las elecciones de la hoja: cada clase (o solo
+/// [only]), su subclase, las páginas de opciones que usen y la lista de dotes.
+/// Lanza una excepción si falla.
+Future<void> downloadClassData(Character c, {ClassLevel? only}) async {
   final wd = Wikidot.instance;
-  final cls = await wd.classPage(classSlug(c.className));
-  final ref = subclassRefOf(cls, c.subclass);
-  WikiSubclass? sub;
-  if (ref != null) sub = await wd.subclassPage(ref.path);
-  final counts = choiceCounts(cls, sub, 20);
-  if (counts.containsKey('invocation')) await wd.optionPage(wikiOptionPages['invocations']!);
-  if (counts.containsKey('maneuver')) await wd.optionPage(wikiOptionPages['maneuvers']!);
+  for (final k in only == null ? c.classes : [only]) {
+    if (k.name.trim().isEmpty) continue;
+    final cls = await wd.classPage(classSlug(k.name));
+    final ref = subclassRefOf(cls, k.subclass);
+    WikiSubclass? sub;
+    if (ref != null) sub = await wd.subclassPage(ref.path);
+    final counts = choiceCounts(cls, sub, 20);
+    if (counts.containsKey('invocation')) await wd.optionPage(wikiOptionPages['invocations']!);
+    if (counts.containsKey('maneuver')) await wd.optionPage(wikiOptionPages['maneuvers']!);
+  }
   if (wd.featList.isEmpty) await wd.refreshFeatList();
 }

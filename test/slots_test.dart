@@ -41,12 +41,12 @@ void main() {
   });
 
   testWidgets('diálogo de espacios: +/− apaga el automático', (tester) async {
-    (Map<int, int>, bool)? result;
+    (Map<int, int>, bool, (int, int))? result;
     await tester.pumpWidget(MaterialApp(
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () async {
-            result = await showDialog<(Map<int, int>, bool)>(
+            result = await showDialog<(Map<int, int>, bool, (int, int))>(
               context: context,
               builder: (_) => const SlotsDialog(initial: {}, auto: true, computed: {3: 2}),
             );

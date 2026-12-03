@@ -55,7 +55,7 @@
   "53": "wikidot_class_test.dart",
   "54": "MaterialPageRoute",
   "55": "package:flutter/material.dart",
-  "56": "creator_test.dart",
+  "56": "multiclass_test.dart",
   "57": "wikidot_origin.dart",
   "58": "wikidot_options.dart",
   "59": "CreatorPage",
@@ -66,10 +66,13 @@
   "64": "String prereqSpell,",
   "65": "String source, prerequisite,",
   "66": "palettes.dart",
-  "67": "Map",
+  "67": "classes_dialog.dart",
   "68": "package:hoja_dnd/models/character.dart",
   "69": "LevelUpPage",
   "70": "history_tab.dart",
   "71": "foreground_keeper.dart",
-  "72": "AppState"
+  "72": "AppState",
+  "73": "breakdown.dart",
+  "74": "creator_test.dart",
+  "75": "wiki_options_test.dart"
 }

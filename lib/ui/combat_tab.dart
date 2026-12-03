@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/l10n.dart';
+import '../logic/breakdown.dart';
 import '../logic/dice.dart';
 import '../logic/rules.dart';
 import '../state/app_state.dart';
@@ -30,10 +31,10 @@ class _CombatTabState extends State<CombatTab> {
     final weapons = c.items.where((i) => i.kind == 'weapon').toList();
     final prepared = [
       for (final e in c.spells)
-        if (e.spell != null && e.prepared) e.spell!,
+        if (e.spell != null && e.prepared) e,
     ];
     final slotLevels = [for (var i = 1; i <= 9; i++) if ((c.slots[i] ?? 0) > 0) i];
-    final magic = prepared.isNotEmpty || slotLevels.isNotEmpty;
+    final magic = prepared.isNotEmpty || slotLevels.isNotEmpty || c.pactSlots > 0;
 
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -207,12 +208,13 @@ class _CombatTabState extends State<CombatTab> {
           SectionTitle(
             L.t('spells_roll'),
             trailing: TextButton(
-              onPressed: c.slotsUsed.isEmpty ? null : st.restoreSlots,
+              onPressed: c.slotsUsed.isEmpty && c.pactUsed == 0 ? null : st.restoreSlots,
               child: Text(L.t('long_rest')),
             ),
           ),
           // Espacios: disponibles / totales; tocar un círculo gasta o recupera.
           for (final lvl in slotLevels) SlotRow(level: lvl),
+          if (c.pactSlots > 0) const SlotRow(level: 0),
           if (prepared.isEmpty)
             Wrap(
               children: [
@@ -223,11 +225,13 @@ class _CombatTabState extends State<CombatTab> {
                     context,
                     st.doRoll('1d20${sign(spellAttackBonus(c))}',
                         label: L.t('spell_attack'), mode: _mode),
+                    breakdown: spellAttackBreakdown(c, spellClassOf(c).castAbility,
+                        manual: c.overrides.containsKey(spellOverrideKey(c, spellClassOf(c), 'spellAtk'))),
                   ),
                 ),
               ],
             ),
-          for (final s in prepared) SpellRollCard(spell: s, mode: _mode),
+          for (final e in prepared) SpellRollCard(spell: e.spell!, cls: e.cls, mode: _mode),
         ],
         const SizedBox(height: 24),
       ],

@@ -14,6 +14,7 @@ import '../state/app_state.dart';
 import 'choice_board.dart';
 import 'creator_page.dart';
 import 'widgets.dart';
+import 'wiki_picker.dart';
 
 /// Abre "Subir de nivel" para el personaje activo.
 Future<void> openLevelUp(BuildContext context, {Random? rng}) =>
@@ -38,6 +39,12 @@ class _LevelUpPageState extends State<LevelUpPage> {
   String? _error;
 
   late int _old;
+
+  /// Clase que sube (multiclase) o la clase nueva ([_isNew]: entra a nivel 1).
+  late ClassLevel _target;
+  bool _isNew = false;
+  final ClassLevel _newClass = ClassLevel(name: '', level: 1);
+  final _newNameCtl = TextEditingController();
   WikiClass? _cls;
   WikiSubclassRef? _subRef;
   WikiSubclass? _sub;
@@ -54,6 +61,16 @@ class _LevelUpPageState extends State<LevelUpPage> {
 
   int get _new => _old + 1;
 
+  /// Nivel de la clase que sube, antes y después.
+  int get _clsOld => _isNew ? 0 : _target.level;
+  int get _clsNew => _clsOld + 1;
+  bool get _single => !_isNew && _st.character.classes.length == 1;
+  ClassLevel get _k => _isNew ? _newClass : _target;
+
+  String _defaultReason() => _single
+      ? L.d('lu_reason_default').replaceAll('%n', '$_new')
+      : L.d('lu_reason_class').replaceAll('%c', _k.name).replaceAll('%n', '$_clsNew');
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -61,7 +78,8 @@ class _LevelUpPageState extends State<LevelUpPage> {
     _init = true;
     final c = _st.character;
     _old = c.level;
-    _reasonCtl.text = L.d('lu_reason_default').replaceAll('%n', '$_new');
+    _target = c.classes.first;
+    _reasonCtl.text = _defaultReason();
     _loadCached();
   }
 
@@ -69,23 +87,56 @@ class _LevelUpPageState extends State<LevelUpPage> {
   void dispose() {
     _hpCtl.dispose();
     _reasonCtl.dispose();
+    _newNameCtl.dispose();
     super.dispose();
   }
 
-  /// Clase y subclase de la hoja desde la caché de wikidot.
+  /// Clase que sube y su subclase desde la caché de wikidot.
   void _loadCached() {
-    final c = _st.character;
-    final data = cachedClassData(c);
+    final data = cachedClassDataOf(_k);
     _cls = data.cls;
-    _subRef = data.cls == null ? null : subclassRefOf(data.cls!, c.subclass);
+    _subRef = data.cls == null ? null : subclassRefOf(data.cls!, _k.subclass);
     _sub = data.sub;
+    if (_isNew && _cls != null) {
+      _newClass.castAbility = castAbilityOf(_cls!.slug, _newClass.subclass) ?? _newClass.castAbility;
+    }
     _rebuild();
   }
 
+  int get _hitDie => hitDieOf(_st.character, _cls, fromSheet: _single);
+
   void _rebuild() {
     final c = _st.character;
-    _props = levelUpProposals(c, _new, cls: _cls, subRef: _subRef, sub: _sub);
-    _hpCtl.text = '${hpGain(hitDieOf(c, _cls), abilityModOf(), roll: _roll ? _rolled : null)}';
+    _props = levelUpProposals(c, _clsNew,
+        cls: _cls, subRef: _subRef, sub: _sub, target: _k, isNew: _isNew);
+    _hpCtl.text = '${hpGain(_hitDie, abilityModOf(), roll: _roll ? _rolled : null)}';
+  }
+
+  /// Cambia la clase que sube (null = clase nueva).
+  void _pickTarget(ClassLevel? k) {
+    setState(() {
+      _isNew = k == null;
+      if (k != null) _target = k;
+      _roll = false;
+      _rolled = null;
+      _reasonCtl.text = _defaultReason();
+      _loadCached();
+    });
+  }
+
+  void _setNewName(String v) {
+    setState(() {
+      _newClass.name = v.trim();
+      _reasonCtl.text = _defaultReason();
+      _loadCached();
+    });
+  }
+
+  Future<void> _pickNewName() async {
+    final v = await pickWikiName(context, WikiKind.cls);
+    if (v == null || !mounted) return;
+    _newNameCtl.text = v;
+    _setNewName(v);
   }
 
   int abilityModOf() => conModOf(_st.character);
@@ -96,7 +147,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
       _error = null;
     });
     try {
-      await downloadClassData(_st.character);
+      await downloadClassData(_st.character, only: _k);
     } catch (e) {
       _error = '${L.t('wd_error')} ($e)';
     }
@@ -128,7 +179,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
   }
 
   void _rollHp() {
-    final hd = hitDieOf(_st.character, _cls);
+    final hd = _hitDie;
     setState(() {
       _roll = true;
       _rolled = rollDice('1d$hd', rng: widget.rng)?.total;
@@ -140,8 +191,10 @@ class _LevelUpPageState extends State<LevelUpPage> {
     final st = _st;
     final c = st.character;
     final reason = _reasonCtl.text.trim();
-    // Elecciones nuevas: con la subclase que se use después de aplicar.
-    _gained = _cls == null ? {} : newChoices(_cls!, _sub, _old, _new);
+    // Elecciones nuevas: con la subclase que se use después de aplicar (nivel de la clase).
+    _gained = _cls == null ? {} : newChoices(_cls!, _sub, _clsOld, _clsNew);
+    // La clase nueva entra antes que las propuestas (que ya usan su id).
+    if (_isNew) st.changeEntity('class', _newClass.id, _newClass.toJson(), reason: reason);
     applyProposals(st, _props, reason: reason);
     final gain = int.tryParse(_hpCtl.text.trim());
     if (_useHp && gain != null && gain != 0) {
@@ -197,7 +250,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
                       key: const Key('lu_apply'),
                       icon: const Icon(Icons.trending_up),
                       label: Text(L.t('level_up')),
-                      onPressed: _busy ? null : _apply,
+                      onPressed: _busy || (_isNew && _newClass.name.isEmpty) ? null : _apply,
                     ),
             ],
           ),
@@ -213,13 +266,54 @@ class _LevelUpPageState extends State<LevelUpPage> {
 
   List<Widget> _planBody(Character c) {
     final cls = _cls;
-    final hd = hitDieOf(c, cls);
+    final hd = _hitDie;
     final (pbOld, pbNew) = profChange(c, _new);
     final chooseSub = cls != null &&
         cls.subclasses.isNotEmpty &&
-        c.subclass.trim().isEmpty &&
-        (cls.subclassLevel == 0 || cls.subclassLevel <= _new);
+        _k.subclass.trim().isEmpty &&
+        (cls.subclassLevel == 0 || cls.subclassLevel <= _clsNew);
     return [
+      // Qué clase sube: una de la hoja o una nueva (multiclase).
+      SectionTitle(L.t('lu_which_class')),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final k in c.classes)
+            ChoiceChip(
+              key: Key('lu_class_${k.id}'),
+              label: Text('${k.name.trim().isEmpty ? '?' : k.name} ${k.level}'),
+              selected: !_isNew && identical(k, _target),
+              onSelected: (_) => _pickTarget(k),
+            ),
+          ChoiceChip(
+            key: const Key('lu_new_class'),
+            avatar: const Icon(Icons.add, size: 18),
+            label: Text(L.t('lu_new_class')),
+            selected: _isNew,
+            onSelected: (_) => _pickTarget(null),
+          ),
+        ],
+      ),
+      if (_isNew)
+        TextField(
+          key: const Key('lu_new_class_name'),
+          controller: _newNameCtl,
+          decoration: InputDecoration(
+            labelText: L.t('f_className'),
+            helperText: _newClass.name.isEmpty ? L.d('lu_mc_need') : null,
+            suffixIcon: IconButton(icon: const Icon(Icons.menu_book), onPressed: _pickNewName),
+          ),
+          onChanged: _setNewName,
+        ),
+      if (!_single && _k.name.isNotEmpty)
+        _hint(L
+            .t('lu_class_from_to')
+            .replaceAll('%c', _k.name)
+            .replaceAll('%a', '$_clsOld')
+            .replaceAll('%b', '$_clsNew')),
+      // Requisito de multiclase tal como sale en wikidot (solo avisa).
+      if (_isNew && cls != null && cls.multiclass.isNotEmpty) _hint(cls.multiclass),
       if (cls == null)
         Card(
           child: ListTile(
@@ -227,7 +321,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
             leading: const Icon(Icons.cloud_download),
             title: Text(L.t('lu_download')),
             subtitle: Text(L.d('lu_need_data')),
-            onTap: _busy || c.className.trim().isEmpty ? null : _download,
+            onTap: _busy || _k.name.trim().isEmpty ? null : _download,
           ),
         ),
       // PV
@@ -306,8 +400,8 @@ class _LevelUpPageState extends State<LevelUpPage> {
       _hint(L.d('lu_proposals_d')),
       for (final p in _props) ProposalTile(p, onChanged: (v) => setState(() => p.checked = v)),
       if (cls != null &&
-          classFeaturesAt(cls, _new).isEmpty &&
-          (_sub == null || subclassFeaturesAt(_sub!, _new).isEmpty))
+          classFeaturesAt(cls, _clsNew).isEmpty &&
+          (_sub == null || subclassFeaturesAt(_sub!, _clsNew).isEmpty))
         _hint(L.d('lu_no_features')),
       const SizedBox(height: 8),
       TextField(
