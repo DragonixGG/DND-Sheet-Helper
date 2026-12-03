@@ -49,7 +49,8 @@ Future<String?> askReason(BuildContext context) {
 
 /// Muestra la tirada: un dado dibujado que rueda y, al detenerse, el total y los detalles.
 /// Con [reroll] la ventana tiene un botón para repetir la tirada sin cerrarla.
-void showRoll(BuildContext context, RollResult? r, {RollResult? Function()? reroll}) {
+/// [breakdown]: de dónde sale cada número ("STR +6 · PROF +3"), en letra pequeña.
+void showRoll(BuildContext context, RollResult? r, {RollResult? Function()? reroll, String breakdown = ''}) {
   if (r == null) {
     final m = ScaffoldMessenger.of(context);
     m.hideCurrentSnackBar();
@@ -59,15 +60,27 @@ void showRoll(BuildContext context, RollResult? r, {RollResult? Function()? rero
   final animate = AppScope.of(context).settings.animations;
   showDialog<void>(
     context: context,
-    builder: (_) => _RollDialog(r: r, animate: animate, reroll: reroll),
+    builder: (_) => _RollDialog(r: r, animate: animate, reroll: reroll, breakdown: breakdown),
   );
 }
 
+/// Línea pequeña con el desglose de la tirada.
+Widget _breakdownText(BuildContext context, String text) => Padding(
+      key: const Key('roll_breakdown'),
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+      ),
+    );
+
 class _RollDialog extends StatefulWidget {
-  const _RollDialog({required this.r, required this.animate, this.reroll});
+  const _RollDialog({required this.r, required this.animate, this.reroll, this.breakdown = ''});
   final RollResult r;
   final bool animate;
   final RollResult? Function()? reroll;
+  final String breakdown;
 
   @override
   State<_RollDialog> createState() => _RollDialogState();
@@ -130,6 +143,7 @@ class _RollDialogState extends State<_RollDialog> {
                         ),
                   ),
                   Text('${r.formula}   ·   ${r.detail}', textAlign: TextAlign.center),
+                  if (widget.breakdown.isNotEmpty) _breakdownText(context, widget.breakdown),
                   if (r.nat20)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -180,6 +194,7 @@ void showRolls(
   bool showSum = false,
   List<RollResult?> Function()? reroll,
   void Function(int hits)? onHits,
+  String breakdown = '',
 }) {
   final rs = results.whereType<RollResult>().toList();
   if (rs.isEmpty) {
@@ -191,6 +206,7 @@ void showRolls(
       context,
       rs.first,
       reroll: reroll == null ? null : () => reroll().whereType<RollResult>().firstOrNull,
+      breakdown: breakdown,
     );
     return;
   }
@@ -205,6 +221,7 @@ void showRolls(
       showSum: showSum,
       reroll: reroll,
       onHits: onHits,
+      breakdown: breakdown,
     ),
   );
 }
@@ -218,7 +235,9 @@ class _MultiRollDialog extends StatefulWidget {
     required this.showSum,
     this.reroll,
     this.onHits,
+    this.breakdown = '',
   });
+  final String breakdown;
   final String title;
   final List<RollResult> rs;
   final bool animate;
@@ -316,6 +335,7 @@ class _MultiRollDialogState extends State<_MultiRollDialog> {
                     Text('${L.t('total')}: $sum',
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                   ],
+                  if (widget.breakdown.isNotEmpty) _breakdownText(context, widget.breakdown),
                 ],
               ),
             ),

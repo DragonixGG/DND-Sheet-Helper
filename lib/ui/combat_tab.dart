@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/l10n.dart';
+import '../logic/breakdown.dart';
 import '../logic/dice.dart';
 import '../logic/rules.dart';
 import '../state/app_state.dart';
@@ -223,6 +224,8 @@ class _CombatTabState extends State<CombatTab> {
                     context,
                     st.doRoll('1d20${sign(spellAttackBonus(c))}',
                         label: L.t('spell_attack'), mode: _mode),
+                    breakdown: spellAttackBreakdown(c, c.castAbility,
+                        manual: c.overrides.containsKey('spellAtk')),
                   ),
                 ),
               ],

@@ -83,6 +83,8 @@ const Map<String, List<String>> _s = {
   'abbr_int': ['INT', 'INT'],
   'abbr_wis': ['WIS', 'SAB'],
   'abbr_cha': ['CHA', 'CAR'],
+  'abbr_prof': ['PROF', 'COMP'],
+  'base': ['base', 'base'],
   // Habilidades
   'sk_acrobatics': ['Acrobatics', 'Acrobacias'],
   'sk_animal_handling': ['Animal Handling', 'Trato con animales'],
