@@ -49,14 +49,14 @@ Archivo maestro del proyecto. Lo lee la skill `/estado`. Mantén la sección "Es
 - No asumas lo que quiero. Si dudas entre dos opciones, pregunta con las opciones concretas.
 
 ## Estado
-- **Fase actual:** Fase 3 terminada (bloques 1-6, guía, ajustes y desglose de tiradas; detalle en `lib/CLAUDE.md`), probada por el usuario en el móvil. Ahora: pendientes de la 2014 y después la Fase 4 (primero proponer un plan por bloques). `flutter analyze`: sin errores (solo avisos por `material.dart` deprecado en Flutter 3.50). 144 tests pasan.
-- **Versión:** `pubspec.yaml` en 0.3 (Fase 3). Último APK enviado: 0.3.23 (multiclase y desglose, en .zip), probado por el usuario en el móvil: funciona. Una sola rama, `main` (la rama `desglose-0.3.20` se unió y se borró).
+- **Fase actual:** Fase 3 terminada (bloques 1-6, guía, ajustes y desglose de tiradas; detalle en `lib/CLAUDE.md`), probada por el usuario en el móvil. Pendientes de la 2014 hechos (origen al editar hechizos, calendario en español, hechizos con varios daños), sin probar en el móvil. Lo siguiente: Fase 4 (primero proponer un plan por bloques). `flutter analyze`: sin errores (solo avisos por `material.dart` deprecado en Flutter 3.50). 154 tests pasan.
+- **Versión:** `pubspec.yaml` en 0.3 (Fase 3). Último APK enviado: 0.3.25 (pendientes de la 2014, en .zip), sin probar en el móvil. El 0.3.23 (multiclase y desglose) lo probó el usuario: funciona. Una sola rama, `main` (la rama `desglose-0.3.20` se unió y se borró).
 - **Entorno:** Flutter 3.50.0 en `C:\src\flutter` (no está en el PATH: `$env:Path = "C:\src\flutter\bin;" + $env:Path`). Git 2.56 en `C:\Program Files\Git\cmd` (en terminales viejas añadirlo al PATH igual). SDK de Android mínimo instalado (ver "Cómo compilar").
 - **Git y GitHub:** repositorio privado https://github.com/DragonixGG/DND-Sheet-Helper (antes DND-page-helper; GitHub redirige), rama `main` (remoto `origin`). GitHub CLI instalado (`C:\Program Files\GitHub CLI`, sesión iniciada como DragonixGG). Commits y push solo cuando el usuario lo pide ("guarda todo" = AGENTS.md + Graphify + commit + push); la sesión de GitHub está guardada (Git Credential Manager). Los commits salen como `Usuario <usuario@localhost>` (falta el correo noreply del usuario). Mensajes de commit con comillas o acentos: usar `git commit -F archivo` (PowerShell 5.1 rompe los argumentos).
 - **Hecho:** modelo, reglas, dados, i18n EN/ES/mixto, guardado JSON local con migraciones (v12), varios personajes, historial con razón y deshacer, pantallas (Hoja con libreta de lore, Combate, Hechizos, Equipo, Dados, Historial, Ajustes con versión), exportar/importar, skill `/estado`, Graphify local, `build.ps1`.
 - **Nombre e icono:** la app se llama "DND Sheet Helper" (etiqueta de Android y título); icono del usuario (`mipmap-*`, icono adaptativo con fondo crema `#F3E3C4`). `applicationId` y `name:` de `pubspec.yaml` siguen como `hoja_dnd` (cambiarlos perdería los datos guardados).
-- **Pendientes:** fases 4 y 5; revisar nombres oficiales en español de algunos hechizos del SRD (Blink, Blur, Sending, Weird, Vicious Mockery...); al editar un hechizo se pierde su `source` (fallo anterior, sin tocar); botón opcional para tirar la salvación del objetivo (no confirmado); daño alternativo de hechizos con dos daños distintos (Ice Knife: el dato `damage` de wikidot es el primer dado del texto); color del dracónido, pacto y recursos (se editan en la app); migrar de `material.dart` a `material_ui` (opcional).
-- **Pregunta abierta:** añadir `flutter_localizations` (calendario en español); falta permiso para tocar `pubspec.yaml`.
+- **Pendientes:** fases 4 y 5; botón opcional para tirar la salvación del objetivo (no confirmado); color del dracónido, pacto y recursos (se editan en la app); migrar de `material.dart` a `material_ui` (opcional).
+- **Nombres de hechizos en español:** se quedan como están (decisión del usuario, 2026-12-23).
 - **Detalle de cada función ya hecha:** en `lib/CLAUDE.md` (se carga al trabajar en `lib/`). Al documentar una función, su detalle va allí; aquí solo el estado.
 
 ## Graphify (local)
@@ -67,8 +67,8 @@ Grafo en `graphify-out/` (no editar a mano). Actualizar solo cuando el usuario l
 - El detalle (SDK, firma, plugins, envío en .zip) está en la skill `compilar`.
 
 ## Registro de desarrollo
-- 2026-12-02: Fase 3 bloque 6: multiclase (datos v12; espacios combinados, pacto aparte, característica por clase, subir una clase o entrar en otra). Desglose de tiradas de armas y hechizos en la ventana del resultado. 144 tests.
 - 2026-12-23: rama `desglose-0.3.20` unida a `main` y borrada. APK 0.3.23 probado por el usuario: funciona. Fase 3 cerrada. Detalle de funciones en `lib/CLAUDE.md`, compilación en la skill `compilar`, entradas antiguas en `REGISTRO.md`.
+- 2026-12-23: pendientes de la 2014: el hechizo editado conserva su libro de origen, calendario y textos de Flutter en español (`flutter_localizations`), un botón por daño en hechizos con varios (Ice Knife) y dados corregidos de Flame Strike, Ice Storm y Meteor Swarm. APK 0.3.25. 154 tests.
 - Entradas anteriores: `REGISTRO.md`. Aquí quedan solo las dos últimas; al añadir una, pasa la más antigua allí.
 
 ## Decisiones tomadas

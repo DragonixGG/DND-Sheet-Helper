@@ -158,6 +158,11 @@ class _SpellRollCardState extends State<SpellRollCard> {
         ? spellDamageBreakdown(c, s.damage, dmg, why: '${L.t('level_n')} ${c.level}')
         : spellDamageBreakdown(c, s.damage, dmg, extraDice: up.extraDice, why: slotLabel);
 
+    // Hechizos con varios daños (Ice Knife: perforante y luego frío): cada uno con su botón y su tipo.
+    String typesLabel(Set<String> types) => types.map((t) => L.t('dt_$t').toLowerCase()).join(' / ');
+    final parts = up.others.isEmpty ? const <DamagePart>[] : damageParts(s);
+    final mainType = parts.isEmpty ? '' : typesLabel(parts[mainDamageIndex(s, parts)].types);
+
     // Tira [n] veces el daño (un dado por rayo) y lo suma.
     void rollDamage(String formula, {String extra = '', int? n, String breakdown = ''}) {
       final count = n ?? beams;
@@ -285,8 +290,18 @@ class _SpellRollCardState extends State<SpellRollCard> {
                 if (dmg.isNotEmpty)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.bolt),
-                    label: Text('${L.t('damage')} $dmg$times'),
-                    onPressed: () => rollDamage(dmg, breakdown: dmgWhy),
+                    label: Text('${L.t('damage')} $dmg$times${mainType.isEmpty ? '' : ' ($mainType)'}'),
+                    onPressed: () => rollDamage(dmg, extra: mainType, breakdown: dmgWhy),
+                  ),
+                for (final o in up.others)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.bolt),
+                    label: Text('${L.t('damage')} ${o.dice} (${typesLabel(o.types)})'),
+                    onPressed: () => rollDamage(o.dice,
+                        n: 1,
+                        extra: typesLabel(o.types),
+                        breakdown:
+                            spellDamageBreakdown(c, o.base, o.dice, extraDice: o.extraDice, why: slotLabel)),
                   ),
                 if (alt.isNotEmpty)
                   OutlinedButton.icon(

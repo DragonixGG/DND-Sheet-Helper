@@ -290,8 +290,12 @@ class Upcast {
     this.extraCount = 0,
     this.extraTargets = 0,
     this.projectiles = 0,
+    this.others = const [],
     this.note = '',
   });
+
+  /// Otros daños del hechizo, ya escalados (Ice Knife: el frío de la explosión).
+  final List<OtherDamage> others;
 
   /// Total de proyectiles al lanzarlo así (Magic Missile con espacio 3: 5 dardos).
   final int projectiles;
@@ -317,14 +321,141 @@ class Upcast {
   bool get improved => steps > 0;
 }
 
+/// Un daño escrito en el texto: dados y tipos ("2d6", {cold}).
+class DamagePart {
+  DamagePart(this.dice, this.types);
+  final String dice;
+  final Set<String> types;
+}
+
+/// Daño aparte del principal: dados del texto, dados al espacio usado y lo que añade el espacio.
+class OtherDamage {
+  const OtherDamage({required this.base, required this.dice, required this.types, this.extraDice = ''});
+  final String base, dice, extraDice;
+  final Set<String> types;
+}
+
+const damageTypes = [
+  'acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic',
+  'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
+];
+
+/// Daños distintos que nombra el texto de un hechizo con nivel, en orden: "1d10 piercing
+/// damage ... 2d6 cold damage". Los que usan los mismos dados se juntan (un solo botón vale
+/// para todos), salvo que se hagan a la vez ("4d6 fire damage and 4d6 radiant damage").
+/// Con un solo daño (o en los trucos, que escalan de otra forma) devuelve una lista vacía.
+List<DamagePart> damageParts(Spell s) {
+  if (s.level == 0) return const [];
+  final desc = s.desc.replaceAllMapped(RegExp(r'(\d)dl0'), (m) => '${m.group(1)}d10');
+  final cut = desc.toLowerCase().indexOf('at higher levels');
+  final text = cut < 0 ? desc : desc.substring(0, cut);
+  final re = RegExp('(\\d+d\\d+(?:\\s*\\+\\s*\\d+\\b(?!d))?)\\s+(${damageTypes.join('|')})\\b(?:\\s+damage)?',
+      caseSensitive: false);
+  final parts = <DamagePart>[];
+  var end = -1;
+  for (final m in re.allMatches(text)) {
+    final before = text.substring(end < 0 ? 0 : end, m.start).toLowerCase();
+    final together = end >= 0 && RegExp(r'^\s*(?:,\s*)?(?:and|plus|as well as)\s+(?:another\s+)?$').hasMatch(before);
+    end = m.end;
+    // "instead takes 2d12" es el daño alternativo (ver altDamage).
+    if (RegExp(r'instead takes\s+$').hasMatch(before)) continue;
+    final dice = m.group(1)!.toLowerCase().replaceAll(RegExp(r'\s*\+\s*'), ' + ');
+    final type = m.group(2)!.toLowerCase();
+    final same = parts.where((p) => p.dice == dice);
+    if (same.isEmpty || (together && !same.any((p) => p.types.contains(type)))) {
+      parts.add(DamagePart(dice, {type}));
+    } else {
+      same.first.types.add(type);
+    }
+  }
+  return parts.length < 2 ? const [] : parts;
+}
+
+/// Posición del daño principal (`Spell.damage`) entre las partes. Si se escribió otro a mano,
+/// ese sustituye al primero.
+int mainDamageIndex(Spell s, List<DamagePart> parts) {
+  final i = parts.indexWhere((p) => p.dice == s.damage.trim().toLowerCase());
+  return i < 0 ? 0 : i;
+}
+
+/// Dados que añade cada paso de espacio superior a cada parte, según el texto:
+/// - "the cold damage increases by 1d6" → solo la parte de ese tipo.
+/// - "the initial damage increases by 2d4" → solo la primera.
+/// - "increases by 2d6, and ... increases by 1d6" → una para cada parte, en orden.
+/// - "the damage increases by 1d4" → todas.
+List<(int, String)?> _partIncreases(String higher, List<DamagePart> parts) {
+  final out = List<(int, String)?>.filled(parts.length, null);
+  final incs = RegExp(r'(?:increases? by|extra|additional)\s+(\d+)d(\d+)', caseSensitive: false)
+      .allMatches(higher)
+      .toList();
+  var from = 0;
+  for (var k = 0; k < incs.length; k++) {
+    final m = incs[k];
+    final clause = higher.substring(from, m.start).toLowerCase();
+    from = m.end;
+    final inc = (int.parse(m.group(1)!), m.group(2)!);
+    final named = [
+      for (var i = 0; i < parts.length; i++)
+        if (parts[i].types.any((t) => RegExp('\\b$t\\b').hasMatch(clause))) i,
+    ];
+    if (named.isNotEmpty) {
+      // "the fire damage or the radiant damage (your choice)": se aplica a la primera.
+      for (final i in clause.contains(' or ') && clause.contains('choice') ? named.take(1) : named) {
+        out[i] = inc;
+      }
+    } else if (incs.length > 1) {
+      if (k < parts.length) out[k] = inc;
+    } else if (clause.contains('initial') && !clause.contains('both')) {
+      out[0] = inc;
+    } else {
+      out.fillRange(0, parts.length, inc);
+    }
+  }
+  return out;
+}
+
 Upcast upcastSpell(Spell s, int slot) {
+  final up = _upcastMain(s, slot);
+  final parts = s.damage.isEmpty ? const <DamagePart>[] : damageParts(s);
+  if (parts.isEmpty) return up;
+  final main = mainDamageIndex(s, parts);
+  // Solo hay dados que repartir si el texto dice que el espacio superior los añade.
+  final incs = up.extraDice.isEmpty
+      ? List<(int, String)?>.filled(parts.length, null)
+      : _partIncreases(_higherText(s), parts);
+  String extra(int i) => incs[i] == null ? '' : '${incs[i]!.$1 * up.steps}d${incs[i]!.$2}';
+  String scaled(int i, String base) =>
+      incs[i] == null ? base : _addDice(base, incs[i]!.$1 * up.steps, incs[i]!.$2);
+  return Upcast(
+    slot: up.slot,
+    steps: up.steps,
+    damage: up.extraDice.isEmpty ? up.damage : scaled(main, s.damage),
+    extraDice: extra(main),
+    count: up.count,
+    extraCount: up.extraCount,
+    extraTargets: up.extraTargets,
+    projectiles: up.projectiles,
+    others: [
+      for (var i = 0; i < parts.length; i++)
+        if (i != main)
+          OtherDamage(
+              base: parts[i].dice, dice: scaled(i, parts[i].dice), types: parts[i].types, extraDice: extra(i)),
+    ],
+    note: up.note,
+  );
+}
+
+/// Texto "At Higher Levels" con las erratas frecuentes arregladas ("1dl0").
+String _higherText(Spell s) => (s.higher.isNotEmpty ? s.higher : _higherFromDesc(s.desc))
+    .replaceAllMapped(RegExp(r'(\d)dl0'), (m) => '${m.group(1)}d10');
+
+/// Aumento del daño principal y de los proyectiles (sin repartir entre varios daños).
+Upcast _upcastMain(Spell s, int slot) {
   if (s.level == 0 || slot <= s.level) {
     return Upcast(slot: slot, damage: s.damage, count: _baseCount(s));
   }
-  final text = s.higher.isNotEmpty ? s.higher : _higherFromDesc(s.desc);
-  if (text.isEmpty) return Upcast(slot: slot, damage: s.damage, count: _baseCount(s));
-  // Arreglos de erratas frecuentes en los textos ("1dl0").
-  final h = text.replaceAllMapped(RegExp(r'(\d)dl0'), (m) => '${m.group(1)}d10');
+  final h = _higherText(s);
+  if (h.isEmpty) return Upcast(slot: slot, damage: s.damage, count: _baseCount(s));
   final lower = h.toLowerCase();
 
   // Nivel desde el que se cuenta: "above 2nd", "beyond the fifth"... (por defecto, el del hechizo).

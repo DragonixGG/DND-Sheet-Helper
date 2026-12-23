@@ -57,8 +57,8 @@ class _HistoryTabState extends State<HistoryTab> {
       initialDate: current ?? now,
       firstDate: DateTime(2000),
       lastDate: DateTime(now.year + 1),
-      cancelText: L.t('cancel'),
-      confirmText: L.t('ok'),
+      cancelText: L.d('cancel'),
+      confirmText: L.d('ok'),
     );
     if (date == null || !mounted) return null;
     final time = await showTimePicker(
@@ -66,8 +66,8 @@ class _HistoryTabState extends State<HistoryTab> {
       initialTime: current == null
           ? (end ? const TimeOfDay(hour: 23, minute: 59) : const TimeOfDay(hour: 0, minute: 0))
           : TimeOfDay.fromDateTime(current),
-      cancelText: L.t('cancel'),
-      confirmText: L.t('ok'),
+      cancelText: L.d('cancel'),
+      confirmText: L.d('ok'),
     );
     final t = time ?? (end ? const TimeOfDay(hour: 23, minute: 59) : const TimeOfDay(hour: 0, minute: 0));
     return DateTime(date.year, date.month, date.day, t.hour, t.minute, end ? 59 : 0, end ? 999 : 0);

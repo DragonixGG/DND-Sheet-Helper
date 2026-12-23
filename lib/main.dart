@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/bulk_spells.dart';
 import 'data/foreground_keeper.dart';
 import 'data/mlkit_engine.dart';
 import 'data/translator.dart';
+import 'i18n/l10n.dart';
 import 'state/app_state.dart';
 import 'ui/home_page.dart';
 import 'ui/palettes.dart';
@@ -33,6 +35,11 @@ class DndApp extends StatelessWidget {
         builder: (context, _) => MaterialApp(
           title: 'DND Sheet Helper',
           debugShowCheckedModeBanner: false,
+          // Textos propios de Flutter (calendario, reloj, menú de copiar y pegar): en español
+          // también en el modo mixto.
+          locale: Locale(L.lang == AppLang.en ? 'en' : 'es'),
+          supportedLocales: const [Locale('en'), Locale('es')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: lightTheme(state.settings.palette),
           darkTheme: darkTheme(),
           home: const HomePage(),

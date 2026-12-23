@@ -103,6 +103,7 @@ class _SpellFormPageState extends State<SpellFormPage> {
       higher: _c['higher']!.text.trim(),
       classes: _classes.toList(),
       damage: _c['dmg']!.text.trim(),
+      source: _base.source,
       es: _base.es,
     );
     // Si cambió la traducción, pasa a ser manual (gana a la de fábrica y a la automática).

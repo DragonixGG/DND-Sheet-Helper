@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "lib/i18n/l10n.dart": {
-    "mtime": 1796257496.0798886,
-    "seen": 1796257694.2920687,
-    "ast_hash": "f89bd349603727cf30a4b693160897b9",
+    "mtime": 1798038083.3068547,
+    "seen": 1798038594.2093892,
+    "ast_hash": "c69537c5747835e36aac06317c27f5c1",
     "semantic_hash": ""
   },
   "lib/logic/dice.dart": {
@@ -42,15 +42,15 @@
     "semantic_hash": ""
   },
   "lib/logic/rules.dart": {
-    "mtime": 1796255718.676356,
-    "seen": 1796257694.2920687,
-    "ast_hash": "78f3da1057f5c680b1b4dae62fa1f4ae",
+    "mtime": 1798038169.0947292,
+    "seen": 1798038594.2093892,
+    "ast_hash": "79bb17c4d1890ac67ea964b5f577422c",
     "semantic_hash": ""
   },
   "lib/main.dart": {
-    "mtime": 1795564195.2126558,
-    "seen": 1795565482.765,
-    "ast_hash": "f31cbec964fbb896b26bd14659ed8e25",
+    "mtime": 1798038083.2866788,
+    "seen": 1798038594.2093892,
+    "ast_hash": "ccba50f34b209f7e773263ee39ecd59c",
     "semantic_hash": ""
   },
   "lib/models/character.dart": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "lib/ui/history_tab.dart": {
-    "mtime": 1796255638.2374754,
-    "seen": 1796257694.2920687,
-    "ast_hash": "8c51222dc829a6b9fac0efeba883d40b",
+    "mtime": 1798038222.7234204,
+    "seen": 1798038594.2093892,
+    "ast_hash": "ac657957fac133507c7b2127ae338cd4",
     "semantic_hash": ""
   },
   "lib/ui/home_page.dart": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "pubspec.yaml": {
-    "mtime": 1795564149.502138,
-    "seen": 1795565482.765,
-    "ast_hash": "3afb1bb3cbd0ec6299581ff86713dae4",
+    "mtime": 1798038083.2851756,
+    "seen": 1798038594.2093892,
+    "ast_hash": "b50fba966c8ab545c95479860cbb9f8c",
     "semantic_hash": ""
   },
   "test/rules_test.dart": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798037885.231528,
-    "seen": 1798037891.9432425,
-    "ast_hash": "1fda07d2156dd5e719220e2c3a5577a5",
+    "mtime": 1798038591.2209134,
+    "seen": 1798038594.2093892,
+    "ast_hash": "f3d90f0c6d28b1741a8047e2f29637d2",
     "semantic_hash": ""
   },
   "README.md": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "assets/spells_srd.json": {
-    "mtime": 1795196505.229853,
-    "seen": 1795201923.870785,
-    "ast_hash": "349bf87deabd54db7aae837b93b62ce9",
+    "mtime": 1798038083.3043444,
+    "seen": 1798038594.2093892,
+    "ast_hash": "56d4acc691645509a3066d355d90870e",
     "semantic_hash": ""
   },
   "build.ps1": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "lib/ui/spell_form_page.dart": {
-    "mtime": 1795207358.3965745,
-    "seen": 1795208766.5508623,
-    "ast_hash": "31254c0f6f725efacb54dfba72a88a73",
+    "mtime": 1798038083.2851756,
+    "seen": 1798038594.2093892,
+    "ast_hash": "dd5bc049456b181598a64ad2271ab847",
     "semantic_hash": ""
   },
   "lib/ui/spells_tab.dart": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "lib/ui/combat_rolls.dart": {
-    "mtime": 1796257504.439343,
-    "seen": 1796257694.2920687,
-    "ast_hash": "56fffe256a5cfda10574953727b0359b",
+    "mtime": 1798038083.3058505,
+    "seen": 1798038594.2093892,
+    "ast_hash": "60aaacb3937b649bef0279343dc8d37c",
     "semantic_hash": ""
   },
   "lib/ui/formula_builder.dart": {
@@ -612,15 +612,27 @@
     "semantic_hash": ""
   },
   "REGISTRO.md": {
-    "mtime": 1798037885.2325292,
-    "seen": 1798037891.9432425,
-    "ast_hash": "1230eb12380781762a61e3cf369a2ca8",
+    "mtime": 1798038591.2219214,
+    "seen": 1798038594.2093892,
+    "ast_hash": "96a0ab0f53b188fc72acc199a0aaba9c",
     "semantic_hash": ""
   },
   "lib/CLAUDE.md": {
-    "mtime": 1798036829.4167712,
-    "seen": 1798037891.9432425,
-    "ast_hash": "ea0273e14954c3f8f11a2fccadd03c55",
+    "mtime": 1798038591.2219214,
+    "seen": 1798038594.2093892,
+    "ast_hash": "dbfd6743e66eabf684e29b7c7200b976",
+    "semantic_hash": ""
+  },
+  "test/multi_damage_test.dart": {
+    "mtime": 1798038169.095742,
+    "seen": 1798038594.2093892,
+    "ast_hash": "10ea23e745569bb2acb3c0ed16b3783a",
+    "semantic_hash": ""
+  },
+  "test/spell_edit_locale_test.dart": {
+    "mtime": 1798038175.1401396,
+    "seen": 1798038594.2093892,
+    "ast_hash": "d71540ddf30e8bf478b6addaf8cc5ddc",
     "semantic_hash": ""
   }
 }
