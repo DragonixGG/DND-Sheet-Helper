@@ -34,7 +34,7 @@
   "32": "ChangeNotifier",
   "33": "@visibleForTesting",
   "34": "build.ps1",
-  "35": "gear_tab.dart",
+  "35": "combat_tab.dart",
   "36": "spell_view.dart",
   "37": "translator.dart",
   "38": "mlkit_engine.dart",
@@ -74,5 +74,11 @@
   "72": "AppState",
   "73": "breakdown.dart",
   "74": "creator_test.dart",
-  "75": "wiki_options_test.dart"
+  "75": "wiki_options_test.dart",
+  "76": "Map",
+  "77": "CustomPainter",
+  "78": "Detalle de las funciones hechas (hoja de personaje D&D)",
+  "79": "_RollingDieState",
+  "80": "compilar/SKILL.md",
+  "81": "REGISTRO.md"
 }

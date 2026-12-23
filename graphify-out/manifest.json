@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796257685.4854755,
-    "seen": 1796257694.2920687,
-    "ast_hash": "2b8d0bbff7bf92002b7ef57a4235e96a",
+    "mtime": 1798037885.231528,
+    "seen": 1798037891.9432425,
+    "ast_hash": "1fda07d2156dd5e719220e2c3a5577a5",
     "semantic_hash": ""
   },
   "README.md": {
@@ -603,6 +603,24 @@
     "mtime": 1796256013.8880458,
     "seen": 1796257694.2920687,
     "ast_hash": "773d43761ab53f0a84d3e7435904fd48",
+    "semantic_hash": ""
+  },
+  ".claude/skills/compilar/SKILL.md": {
+    "mtime": 1798036829.482539,
+    "seen": 1798037891.9432425,
+    "ast_hash": "833e8db02c9161bab7aa8fb2a040e71e",
+    "semantic_hash": ""
+  },
+  "REGISTRO.md": {
+    "mtime": 1798037885.2325292,
+    "seen": 1798037891.9432425,
+    "ast_hash": "1230eb12380781762a61e3cf369a2ca8",
+    "semantic_hash": ""
+  },
+  "lib/CLAUDE.md": {
+    "mtime": 1798036829.4167712,
+    "seen": 1798037891.9432425,
+    "ast_hash": "ea0273e14954c3f8f11a2fccadd03c55",
     "semantic_hash": ""
   }
 }
