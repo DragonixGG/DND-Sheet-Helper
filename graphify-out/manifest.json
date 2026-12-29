@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "lib/state/app_state.dart": {
-    "mtime": 1796255539.7878792,
-    "seen": 1796257694.2920687,
-    "ast_hash": "3952d812b3a1e3bf5cb84cbbba58aa8c",
+    "mtime": 1798562537.5017917,
+    "seen": 1798565753.2198102,
+    "ast_hash": "22cc2dce1df911d4a6cc481b49cff238",
     "semantic_hash": ""
   },
   "lib/ui/combat_tab.dart": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798038591.2209134,
-    "seen": 1798038594.2093892,
-    "ast_hash": "f3d90f0c6d28b1741a8047e2f29637d2",
+    "mtime": 1798565743.3386312,
+    "seen": 1798565753.2198102,
+    "ast_hash": "352c5cd8b987e35186b714f7b47cbd73",
     "semantic_hash": ""
   },
   "README.md": {
@@ -612,15 +612,15 @@
     "semantic_hash": ""
   },
   "REGISTRO.md": {
-    "mtime": 1798038591.2219214,
-    "seen": 1798038594.2093892,
-    "ast_hash": "96a0ab0f53b188fc72acc199a0aaba9c",
+    "mtime": 1798565743.3401394,
+    "seen": 1798565753.2198102,
+    "ast_hash": "b56d595914b78c982c757465caf36df3",
     "semantic_hash": ""
   },
   "lib/CLAUDE.md": {
-    "mtime": 1798038591.2219214,
-    "seen": 1798038594.2093892,
-    "ast_hash": "dbfd6743e66eabf684e29b7c7200b976",
+    "mtime": 1798565743.3411634,
+    "seen": 1798565753.2198102,
+    "ast_hash": "677f444dbeaac5b7836f9b7458b05847",
     "semantic_hash": ""
   },
   "test/multi_damage_test.dart": {
@@ -633,6 +633,12 @@
     "mtime": 1798038175.1401396,
     "seen": 1798038594.2093892,
     "ast_hash": "d71540ddf30e8bf478b6addaf8cc5ddc",
+    "semantic_hash": ""
+  },
+  "test/save_test.dart": {
+    "mtime": 1798562537.5745645,
+    "seen": 1798565753.2198102,
+    "ast_hash": "1e748ad250f35e048277647037bfdd6b",
     "semantic_hash": ""
   }
 }

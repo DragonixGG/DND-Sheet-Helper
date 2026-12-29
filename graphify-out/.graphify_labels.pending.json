@@ -73,8 +73,10 @@
   "71": "foreground_keeper.dart",
   "72": "AppState",
   "73": "breakdown.dart",
-  "74": "creator_test.dart",
-  "76": "Map",
+  "74": "combat_tab.dart",
+  "75": "save_test.dart",
+  "76": "CustomPainter",
+  "77": "_RollingDieState",
   "78": "Detalle de las funciones hechas (hoja de personaje D&D)",
   "80": "compilar/SKILL.md",
   "81": "REGISTRO.md"

@@ -49,13 +49,14 @@ Archivo maestro del proyecto. Lo lee la skill `/estado`. Mantén la sección "Es
 - No asumas lo que quiero. Si dudas entre dos opciones, pregunta con las opciones concretas.
 
 ## Estado
-- **Fase actual:** Fase 3 terminada (bloques 1-6, guía, ajustes y desglose de tiradas; detalle en `lib/CLAUDE.md`), probada por el usuario en el móvil. Pendientes de la 2014 hechos (origen al editar hechizos, calendario en español, hechizos con varios daños), sin probar en el móvil. Lo siguiente: Fase 4 (primero proponer un plan por bloques). `flutter analyze`: sin errores (solo avisos por `material.dart` deprecado en Flutter 3.50). 154 tests pasan.
-- **Versión:** `pubspec.yaml` en 0.3 (Fase 3). Último APK enviado: 0.3.25 (pendientes de la 2014, en .zip), sin probar en el móvil. El 0.3.23 (multiclase y desglose) lo probó el usuario: funciona. Una sola rama, `main` (la rama `desglose-0.3.20` se unió y se borró).
+- **Fase actual:** Fase 3 terminada (bloques 1-6, guía, ajustes y desglose de tiradas; detalle en `lib/CLAUDE.md`), probada por el usuario en el móvil. Pendientes de la 2014 hechos (origen al editar hechizos, calendario en español, hechizos con varios daños), sin probar en el móvil. Guardado seguro hecho (0.3.26), sin probar en el móvil. Lo siguiente: Fase 4, con plan por bloques ya propuesto (ver "Fases"); **no empezar el bloque 1 hasta que el usuario lo diga**. `flutter analyze`: sin errores (solo avisos por `material.dart` deprecado en Flutter 3.50). 159 tests pasan.
+- **Versión:** `pubspec.yaml` en 0.3 (Fase 3). Último APK enviado: 0.3.26 (guardado seguro, en .zip; incluye los pendientes de la 2014 del 0.3.25), sin probar en el móvil. El 0.3.23 (multiclase y desglose) lo probó el usuario: funciona. Una sola rama, `main` (la rama `desglose-0.3.20` se unió y se borró).
 - **Entorno:** Flutter 3.50.0 en `C:\src\flutter` (no está en el PATH: `$env:Path = "C:\src\flutter\bin;" + $env:Path`). Git 2.56 en `C:\Program Files\Git\cmd` (en terminales viejas añadirlo al PATH igual). SDK de Android mínimo instalado (ver "Cómo compilar").
 - **Git y GitHub:** repositorio privado https://github.com/DragonixGG/DND-Sheet-Helper (antes DND-page-helper; GitHub redirige), rama `main` (remoto `origin`). GitHub CLI instalado (`C:\Program Files\GitHub CLI`, sesión iniciada como DragonixGG). Commits y push solo cuando el usuario lo pide ("guarda todo" = AGENTS.md + Graphify + commit + push); la sesión de GitHub está guardada (Git Credential Manager). Los commits salen como `Usuario <usuario@localhost>` (falta el correo noreply del usuario). Mensajes de commit con comillas o acentos: usar `git commit -F archivo` (PowerShell 5.1 rompe los argumentos).
 - **Hecho:** modelo, reglas, dados, i18n EN/ES/mixto, guardado JSON local con migraciones (v12), varios personajes, historial con razón y deshacer, pantallas (Hoja con libreta de lore, Combate, Hechizos, Equipo, Dados, Historial, Ajustes con versión), exportar/importar, skill `/estado`, Graphify local, `build.ps1`.
 - **Nombre e icono:** la app se llama "DND Sheet Helper" (etiqueta de Android y título); icono del usuario (`mipmap-*`, icono adaptativo con fondo crema `#F3E3C4`). `applicationId` y `name:` de `pubspec.yaml` siguen como `hoja_dnd` (cambiarlos perdería los datos guardados).
-- **Pendientes:** fases 4 y 5; botón opcional para tirar la salvación del objetivo (no confirmado); color del dracónido, pacto y recursos (se editan en la app); migrar de `material.dart` a `material_ui` (opcional).
+- **Por aclarar con el usuario:** dijo que al importar no pasan las notas; en las pruebas sí pasan (libreta, notas de Equipo y reglas de cada objeto). Falta saber qué notas y con qué versiones (antes de la 0.3.20 solo se lee la primera página de la libreta).
+- **Pendientes:** fases 4 y 5; bonificadores en cualquier objeto (ataque, daño, CA, salvaciones; propuesto, no confirmado: hoy las "Reglas especiales" son solo texto); las cachés de wikidot y de traducciones aún se guardan con el método antiguo (sin cola ni archivo aparte); botón opcional para tirar la salvación del objetivo (no confirmado); color del dracónido, pacto y recursos (se editan en la app); migrar de `material.dart` a `material_ui` (opcional).
 - **Nombres de hechizos en español:** se quedan como están (decisión del usuario, 2026-12-23).
 - **Detalle de cada función ya hecha:** en `lib/CLAUDE.md` (se carga al trabajar en `lib/`). Al documentar una función, su detalle va allí; aquí solo el estado.
 
@@ -67,8 +68,8 @@ Grafo en `graphify-out/` (no editar a mano). Actualizar solo cuando el usuario l
 - El detalle (SDK, firma, plugins, envío en .zip) está en la skill `compilar`.
 
 ## Registro de desarrollo
-- 2026-12-23: rama `desglose-0.3.20` unida a `main` y borrada. APK 0.3.23 probado por el usuario: funciona. Fase 3 cerrada. Detalle de funciones en `lib/CLAUDE.md`, compilación en la skill `compilar`, entradas antiguas en `REGISTRO.md`.
 - 2026-12-23: pendientes de la 2014: el hechizo editado conserva su libro de origen, calendario y textos de Flutter en español (`flutter_localizations`), un botón por daño en hechizos con varios (Ice Knife) y dados corregidos de Flame Strike, Ice Storm y Meteor Swarm. APK 0.3.25. 154 tests.
+- 2026-12-29: el usuario perdió sus personajes tras actualizar (los recuperó por su cuenta). Causa probable: dos guardados a la vez dejaban el archivo ilegible (reproducido en una prueba aparte, 73 de 300; no confirmado en su móvil). Guardado de uno en uno, con archivo aparte y recuperación. Plan de la Fase 4 propuesto. APK 0.3.26. 159 tests.
 - Entradas anteriores: `REGISTRO.md`. Aquí quedan solo las dos últimas; al añadir una, pasa la más antigua allí.
 
 ## Decisiones tomadas
@@ -95,6 +96,17 @@ Catálogo por clase (SRD + wikidot), espacios visuales, preparar arrastrando car
 
 ### Fase 3: creador de personajes paso a paso (2014)
 ### Fase 4: edición 2024, alternancia con un botón e importación entre ediciones (asistente de conversión que marca lo que requiere decisión manual)
+Plan propuesto el 2026-12-29 (sin empezar; parar al final de cada bloque para que el usuario lo revise):
+1. Edición en cada personaje: los guardados quedan en 2014 (migración y test); cálculos según la edición (espacios de Paladín y Explorador desde nivel 1, tabla del Brujo, multiclase); caché de wikidot separada por edición.
+2. Hechizos 2024: SRD 5.2.1 en inglés y español oficial (CC-BY-4.0, PDF en dndbeyond.com/srd; pedir permiso antes de descargarlos), wikidot 2024 y las frases nuevas ("Using a Higher-Level Spell Slot", "Cantrip Upgrade").
+3. Lector de 2024: clases, subclases, especies, trasfondos, dotes, invocaciones y armas.
+4. Creador, subir de nivel y elecciones: subclase a nivel 3, aumentos y dote desde el trasfondo, maestrías de armas, don épico a nivel 19.
+5. Cambio de edición: botón con asistente de casillas, en los dos sentidos.
+6. Cierre: guía, textos y repaso en el móvil.
+
+- **Fuente 2024:** `dnd2024.wikidot.com`, con otro formato. Probado con páginas de muestra, el lector de 2014 entiende la dote, las armaduras y parte del trasfondo; falla con clase, especie, invocaciones y armas, y en los hechizos pierde nivel, clases y mejora por espacio. Incluye contenido no oficial.
+- **Opciones por defecto (propuestas, el usuario aún no las ha confirmado):** edición por personaje; convertir crea una copia y no toca el original; wikidot 2024 se lee en el móvil y nunca se empaqueta; el contenido de 2014 en una hoja 2024 se conserva con una marca (Hexblade no está en wikidot 2024).
+
 ### Fase 5: mejoras de compartir (opcional)
 
 ## Personaje de prueba: Khorath
