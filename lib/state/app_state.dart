@@ -103,6 +103,33 @@ List<RollResult> _rolls(dynamic v) => [
         for (final e in v) RollResult.fromJson(Map<String, dynamic>.from(e as Map)),
     ];
 
+/// Primer objeto JSON completo de [text], sin lo que venga detrás (restos de otra escritura).
+/// null si no hay ninguno completo.
+@visibleForTesting
+String? firstJsonObject(String text) {
+  final start = text.indexOf('{');
+  if (start < 0) return null;
+  var depth = 0;
+  var inString = false;
+  for (var i = start; i < text.length; i++) {
+    final ch = text[i];
+    if (inString) {
+      if (ch == r'\') {
+        i++;
+      } else if (ch == '"') {
+        inString = false;
+      }
+    } else if (ch == '"') {
+      inString = true;
+    } else if (ch == '{') {
+      depth++;
+    } else if (ch == '}' && --depth == 0) {
+      return text.substring(start, i + 1);
+    }
+  }
+  return null;
+}
+
 class AppState extends ChangeNotifier {
   AppState() {
     // Cuando llega una traducción automática se redibuja lo que muestra hechizos.
@@ -157,25 +184,57 @@ class AppState extends ChangeNotifier {
     await SpellCatalogEs.load();
     await Wikidot.instance.loadCache();
     await AutoTranslator.instance.loadCache();
-    var from = dataVersion; // instalación nueva: nada que migrar
     try {
       final dir = await getApplicationDocumentsDirectory();
-      _file = File('${dir.path}/dnd_sheet.json');
-      if (await _file!.exists()) {
-        final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
-        from = j['dataVersion'] is int ? j['dataVersion'] as int : 1;
-        settings = Settings.fromJson(Map<String, dynamic>.from(j['settings'] as Map? ?? {}));
-        loadSaved(j);
-      }
+      await loadFile(File('${dir.path}/dnd_sheet.json'));
     } catch (e) {
       debugPrint('No se pudo cargar: $e');
-      // Se guarda una copia del archivo antes de que el siguiente guardado lo sobrescriba.
-      try {
-        if (_file != null && await _file!.exists()) await _file!.copy('${_file!.path}.bak');
-      } catch (_) {}
     }
     L.lang = settings.lang;
-    if (from < dataVersion) migrate(from);
+  }
+
+  /// Carga el guardado de [file] y lo usa desde ahora para guardar. Si está dañado, conserva
+  /// una copia y recupera lo que pueda: el principio del propio archivo o, si no, la copia
+  /// de la última vez que se abrió bien (`.prev`).
+  @visibleForTesting
+  Future<void> loadFile(File file) async {
+    _file = file;
+    final prev = File('${file.path}.prev');
+    int? from; // null = nada cargado (instalación nueva): nada que migrar
+    if (await file.exists()) {
+      try {
+        from = _readSaved(await file.readAsString());
+        try {
+          await file.copy(prev.path);
+        } catch (_) {}
+      } catch (e) {
+        debugPrint('Guardado dañado: $e');
+        // Con fecha: no pisa el '.bak' ni otras copias anteriores.
+        try {
+          await file.copy('${file.path}.${DateTime.now().millisecondsSinceEpoch}.bak');
+        } catch (_) {}
+        try {
+          final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+          from = _readSaved(firstJsonObject(text) ?? '');
+        } catch (_) {}
+      }
+    }
+    if (from == null && await prev.exists()) {
+      try {
+        from = _readSaved(await prev.readAsString());
+      } catch (e) {
+        debugPrint('Copia anterior dañada: $e');
+      }
+    }
+    if (from != null && from < dataVersion) migrate(from);
+  }
+
+  /// Lee el texto de un guardado y devuelve su versión. Lanza una excepción si no es válido.
+  int _readSaved(String text) {
+    final j = jsonDecode(text) as Map<String, dynamic>;
+    loadSaved(j);
+    settings = Settings.fromJson(Map<String, dynamic>.from(j['settings'] as Map? ?? {}));
+    return j['dataVersion'] is int ? j['dataVersion'] as int : 1;
   }
 
   /// Lee el archivo guardado. Hasta la v4 había un solo personaje ('character');
@@ -264,12 +323,35 @@ class AppState extends ChangeNotifier {
         'profiles': profiles.map((e) => e.toJson()).toList(),
       };
 
-  Future<void> _save() async {
-    try {
-      await _file?.writeAsString(jsonEncode(toSaveJson()));
-    } catch (e) {
-      debugPrint('No se pudo guardar: $e');
+  Future<void>? _saving;
+  bool _dirty = false;
+
+  /// Termina cuando no queda ningún guardado en marcha.
+  @visibleForTesting
+  Future<void> get saved => _saving ?? Future.value();
+
+  /// Guarda de uno en uno: dos escrituras a la vez dejaban el archivo mezclado e ilegible.
+  /// Los cambios que llegan mientras se escribe se guardan juntos al terminar.
+  Future<void> _save() {
+    if (_file == null) return Future.value();
+    _dirty = true;
+    return _saving ??= _saveLoop();
+  }
+
+  Future<void> _saveLoop() async {
+    await null; // que _saving quede asignado antes de empezar
+    while (_dirty) {
+      _dirty = false;
+      try {
+        // Archivo aparte y cambio de nombre: si la app se cierra a medias, queda el anterior.
+        final tmp = File('${_file!.path}.tmp');
+        await tmp.writeAsString(jsonEncode(toSaveJson()), flush: true);
+        await tmp.rename(_file!.path);
+      } catch (e) {
+        debugPrint('No se pudo guardar: $e');
+      }
     }
+    _saving = null;
   }
 
   void _changed() {
